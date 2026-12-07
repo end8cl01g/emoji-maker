@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] — 2026-12-07
+
+### Changed
+- Deeper de-branding: the Discord blurple accent (`#5865F2`) is recoloured to an
+  independent violet (`#8B5CF6`) across all six screens. Shading and gradients
+  are preserved; the colour-picker swatch follows the new brand colour.
+- README now shows the shipped screens.
+
 ## [0.1.0] — 2026-12-07
 
 ### Added

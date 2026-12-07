@@ -12,7 +12,7 @@ these values are the transparent hotspot boxes in `AppState.hotspots()`.
 | Surface (header, cards, chips) | `#27282C` | sampled 39,40,44 |
 | Secondary button | `#343A48` | sampled 52,58,72 |
 | Chat outer card | `#353D48` | sampled 53,61,72 |
-| Accent | `#5865F2` | sampled 88,101,242 |
+| Accent (shipped) | `#8B5CF6` | recoloured from the mockup’s blurple |
 | Text primary | `#F2F3F5` | |
 | Text secondary | `#B5BAC1` | |
 | Text muted | `#949BA4` | |

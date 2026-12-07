@@ -9,6 +9,7 @@ marks, so the public build ships these edited copies:
 * "Discord Size Optimizer"   -> "Emoji Size Optimizer"
 * "Upload to Discord"        -> "Upload to Server"
 * the Clyde-in-a-shield server icon -> a neutral emoji disc
+* the Discord blurple accent (#5865F2) -> an independent violet (#8B5CF6)
 
 The untouched originals stay in docs/mockups/ for reference and attribution but
 are not committed or redistributed.
@@ -40,6 +41,62 @@ SOURCES = {
     "screen_clips.jpg": "93565568_1796620949560789.jpg",
     "screen_chat.jpg": "808339466_1796620946725315.jpg",
 }
+
+
+TARGET_ACCENT_HUE = 258.0  # violet, far enough from Discord blurple (235)
+SOURCE_ACCENT_HUE = 235.0
+
+
+def shift_accent(img: Image.Image) -> Image.Image:
+    """Rotate only the blurple hues to the project's own violet.
+
+    Saturation/value are preserved so gradients and anti-aliasing survive.
+    """
+    import colorsys
+
+    a = np.asarray(img).astype(np.float32) / 255.0
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mx = a.max(axis=2)
+    mn = a.min(axis=2)
+    diff = mx - mn
+    hue = np.zeros_like(mx)
+    mask = diff > 1e-6
+    # standard hue calculation
+    with np.errstate(invalid="ignore", divide="ignore"):
+        hr = ((g - b) / diff) % 6.0
+        hg = (b - r) / diff + 2.0
+        hb = (r - g) / diff + 4.0
+    hue = np.where(mx == r, hr, np.where(mx == g, hg, hb)) * 60.0
+    sat = np.where(mx > 0, diff / np.maximum(mx, 1e-6), 0.0)
+
+    in_range = (hue > 210) & (hue < 256) & (sat > 0.35) & (mx > 0.25)
+    delta = (TARGET_ACCENT_HUE - SOURCE_ACCENT_HUE) * (in_range.astype(np.float32))
+    new_hue = (hue + delta) % 360.0
+    hs = new_hue / 360.0
+    s = sat
+    v = mx
+    i = np.floor(hs * 6.0).astype(np.int32)
+    f = hs * 6.0 - i
+    p_ = v * (1.0 - s)
+    q = v * (1.0 - f * s)
+    t = v * (1.0 - (1.0 - f) * s)
+    i = i % 6
+    out = np.zeros_like(a)
+    conds = [
+        (i == 0, (v, t, p_)),
+        (i == 1, (q, v, p_)),
+        (i == 2, (p_, v, t)),
+        (i == 3, (p_, q, v)),
+        (i == 4, (t, p_, v)),
+        (i == 5, (v, p_, q)),
+    ]
+    for cond, (rr, gg, bb) in conds:
+        out[..., 0] = np.where(cond, rr, out[..., 0])
+        out[..., 1] = np.where(cond, gg, out[..., 1])
+        out[..., 2] = np.where(cond, bb, out[..., 2])
+    out = np.clip(out * 255.0, 0, 255)
+    blended = np.where(in_range[..., None], out, np.asarray(img).astype(np.float32))
+    return Image.fromarray(blended.astype(np.uint8), "RGB")
 
 
 def local_color(img: Image.Image, box, shrink=4) -> tuple[int, int, int]:
@@ -131,11 +188,6 @@ def main() -> None:
     for name, src in SOURCES.items():
         raw = zf.read(src)
         (originals / src).write_bytes(raw)
-        if name not in ("screen_chat.jpg", "screen_size.jpg"):
-            # untouched screens stay byte-identical to the mockups
-            (out / name).write_bytes(raw)
-            print(f"{name}: copied")
-            continue
         img = Image.open(io.BytesIO(raw)).convert("RGB")
 
         if name == "screen_chat.jpg":
@@ -151,6 +203,7 @@ def main() -> None:
             patch_upload_button(img)
             patch_server_icon(img)
 
+        img = shift_accent(img)
         img.save(out / name, quality=100, subsampling=0)
         print(f"{name}: {img.size[0]}x{img.size[1]}")
 

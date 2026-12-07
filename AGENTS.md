@@ -59,6 +59,7 @@
 - 動作：`./gradlew :app:recordRoborazziDebug` 產生 golden；`verifyRoborazziDebug` 做回歸
 - 驗收：6 張 golden 都係 768×1376；`verify` 綠；`python3 tools/compare_goldens.py` SSIM 1.0000
 - **鐵律**：改 UI 可以，但必須 **record → 人眼 review diff → commit golden**；**唔准**為咗令 verify 過而改 PNG
+- **唔好**同一次 Gradle invocation 跑 `recordRoborazziDebug` 同 `verifyRoborazziDebug`（會互相打架，verify 會報 changed）；分開兩次跑
 - 失敗點：測試劇場（golden 跟住 bug 一齊改）→ 之後任何視覺回歸都捉唔到
 
 ### G5 — 簽名與打包
@@ -142,7 +143,7 @@ docs/RELEASE.md                                     簽名／secrets／release �
 
 ## 8. 已定決策（2026-12-07）
 
-1. 公開 release **去 Discord 化**（改字、換 icon、保留深色＋blurple 風格）。
+1. 公開 release **去 Discord 化**（改字、換 icon、主色由 blurple 改成 violet `#8B5CF6`；保留深色風格）。
 2. Code **MIT**；設計圖素材 **All rights reserved**（見 `NOTICE`）。
 3. **本地 keystore** 簽名（唔入 CI secrets，除非另有決定）。
 4. CI：PR/push **build + verify**；tag 只做 verify＋unsigned artifact，正式簽名由 `scripts/release.sh` 本地做。

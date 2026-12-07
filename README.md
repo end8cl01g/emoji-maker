@@ -8,6 +8,10 @@
 
 ## 畫面
 
+| Trim | Picker | Size optimizer | Chat preview |
+|---|---|---|---|
+| ![](docs/screenshots/trim.png) | ![](docs/screenshots/picker.png) | ![](docs/screenshots/size.png) | ![](docs/screenshots/chat.png) |
+
 | Screen | 內容 |
 |---|---|
 | Trim | 1:1 取景、黃色修剪軸、工具 chip、Select Video / Convert GIF |

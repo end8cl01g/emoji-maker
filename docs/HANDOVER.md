@@ -10,7 +10,7 @@
 | Release APK | `./scripts/release.sh 0.1.0`（本地 release keystore 簽名） |
 | CI | `.github/workflows/ci.yml`（build + golden verify）、`release.yml`（tag verify） |
 | Device smoke test | `adb install -r …`；720×1600 / API 36 已驗證 |
-| 去品牌化 | `tools/debrand_assets.py`（文字＋Clyde 圖示）；原圖在 `docs/mockups/` |
+| 去品牌化 | `tools/debrand_assets.py`（文字＋Clyde 圖示＋blurple→violet）；原圖在 `docs/mockups/` |
 | 1:1 fidelity report | `python3 tools/compare_goldens.py` → SSIM 1.0000 / MAE 0.00 on all six screens |
 
 ## What is real vs dummy
