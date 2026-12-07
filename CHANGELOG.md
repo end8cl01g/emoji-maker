@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] — 2026-12-07 (M2)
+
+### Added
+- Chroma-key background removal with a white sticker outline, exported as a
+  transparent GIF (one reserved palette index).
+- Editor card: on/off switch, Auto (corner detection) + green/blue/white/black
+  presets, tolerance and outline sliders.
+- The editor scrolls, so the result card (Save / Share) is always reachable.
+
+### Notes
+- Chroma key needs a reasonably flat background; auto picks the corner colour.
+- Transparency is 1-bit (GIF), softened by the outline.
+
 ## [0.7.1] — 2026-12-07 (M1.1)
 
 ### Performance

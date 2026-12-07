@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,11 +17,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +35,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,7 +74,7 @@ import kotlin.math.roundToLong
  * then save/share it. The visual language follows the design mockups.
  */
 @Composable
-fun EditorScreen(initialUri: Uri? = null) {
+fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -81,6 +89,18 @@ fun EditorScreen(initialUri: Uri? = null) {
     var error by remember { mutableStateOf<String?>(null) }
     var savedUri by remember { mutableStateOf<Uri?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
+
+    var cutoutEnabled by remember { mutableStateOf(initialCutout) }
+    var tolerance by remember { mutableStateOf(40) }
+    var outline by remember { mutableStateOf(3) }
+    var preset by remember { mutableStateOf(0) } // 0 = auto corners
+    val presets = listOf(
+        0 to ("Auto" to 0x888888),
+        1 to ("Green" to 0x00B140),
+        2 to ("Blue" to 0x0047BB),
+        3 to ("White" to 0xFFFFFF),
+        4 to ("Black" to 0x000000),
+    )
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -132,7 +152,16 @@ fun EditorScreen(initialUri: Uri? = null) {
         savedUri = null
         job = scope.launch {
             try {
-                val exported = GifExporter.export(context, uri, startMs, endMs, file) { update ->
+                val config = if (cutoutEnabled) {
+                    Cutout.Config(
+                        keyColor = presets[preset].second.second,
+                        tolerance = tolerance,
+                        outlinePx = outline,
+                    )
+                } else {
+                    null
+                }
+                val exported = GifExporter.export(context, uri, startMs, endMs, file, config) { update ->
                     mainHandler.post { progress = update }
                 }
                 result = exported
@@ -147,10 +176,16 @@ fun EditorScreen(initialUri: Uri? = null) {
         }
     }
 
+    val scrollState = rememberScrollState()
+    LaunchedEffect(result) {
+        if (result != null) scrollState.animateScrollTo(scrollState.maxValue)
+    }
+
     Column(
         Modifier
             .fillMaxSize()
             .background(EM.Bg)
+            .verticalScroll(scrollState)
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -176,7 +211,7 @@ fun EditorScreen(initialUri: Uri? = null) {
         if (videoUri == null) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = EM.Surface),
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxWidth().height(420.dp),
             ) {
                 Column(
                     Modifier.fillMaxSize().padding(24.dp),
@@ -311,13 +346,72 @@ fun EditorScreen(initialUri: Uri? = null) {
             Text(it, color = Color(0xFFFF8A80), fontSize = 13.sp)
         }
 
+        Spacer(Modifier.height(12.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = EM.Surface)) {
+            Column(Modifier.padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Remove background", color = EM.TextPrimary, fontSize = 15.sp)
+                        Text(
+                            "Chroma key + white sticker outline",
+                            color = Color(0xFF949BA4),
+                            fontSize = 11.sp,
+                        )
+                    }
+                    Switch(checked = cutoutEnabled, onCheckedChange = { cutoutEnabled = it })
+                }
+                if (cutoutEnabled) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        presets.forEach { (index, value) ->
+                            val (label, color) = value
+                            Box(
+                                Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF000000.toInt() or color))
+                                    .then(
+                                        if (preset == index) {
+                                            Modifier.border(2.dp, Color.White, CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .clickable { preset = index },
+                            )
+                            if (index == 0) {
+                                Text(
+                                    "Auto",
+                                    color = Color(0xFFB5BAC1),
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.align(Alignment.CenterVertically),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("Tolerance $tolerance", color = Color(0xFFB5BAC1), fontSize = 12.sp)
+                    Slider(
+                        value = tolerance / 120f,
+                        onValueChange = { tolerance = (it * 120).toInt() },
+                    )
+                    Text("White outline ${outline}px", color = Color(0xFFB5BAC1), fontSize = 12.sp)
+                    Slider(
+                        value = outline / 10f,
+                        onValueChange = { outline = (it * 10).toInt() },
+                    )
+                }
+            }
+        }
+
         result?.let { exported ->
             Spacer(Modifier.height(12.dp))
             Card(colors = CardDefaults.cardColors(containerColor = EM.Surface)) {
                 Column(Modifier.padding(14.dp)) {
                     Text(
                         "${exported.bytes / 1024} KB · 128×128 · ${exported.fps} fps" +
-                            " · ${exported.frames} frames",
+                            " · ${exported.frames} frames" +
+                            if (exported.transparent) " · transparent" else "",
                         color = EM.TextPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,

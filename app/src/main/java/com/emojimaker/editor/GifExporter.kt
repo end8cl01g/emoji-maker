@@ -32,6 +32,7 @@ data class ExportResult(
     val fitsBudget: Boolean,
     val elapsedMs: Long,
     val samplingMs: Long,
+    val transparent: Boolean,
 )
 
 /**
@@ -79,13 +80,14 @@ object GifExporter {
         startMs: Long,
         endMs: Long,
         target: File,
+        cutout: Cutout.Config? = null,
         onProgress: (ExportProgress) -> Unit,
     ): ExportResult = withContext(Dispatchers.Default) {
         val durationMs = (endMs - startMs).coerceAtLeast(200)
         val started = System.currentTimeMillis()
 
         onProgress(ExportProgress("Sampling frames", 0, 0))
-        val frames = try {
+        var frames = try {
             VideoFrameSampler.sample(
                 context = context,
                 uri = uri,
@@ -99,6 +101,11 @@ object GifExporter {
             sampleWithRetriever(context, uri, startMs, endMs, onProgress)
         }
         coroutineContext.ensureActive()
+        if (cutout != null) {
+            val key = if (cutout.keyColor == 0) Cutout.detectKey(frames.first(), SIZE) else cutout.keyColor
+            val config = cutout.copy(keyColor = key)
+            frames = frames.map { Cutout.apply(it, SIZE, config) }
+        }
         val sampledMs = System.currentTimeMillis() - started
         if (frames.isEmpty()) error("No frames could be decoded")
 
@@ -108,9 +115,9 @@ object GifExporter {
             try {
                 val resampled = resample(frames, durationMs, fps)
                 onProgress(ExportProgress("Encoding $fps fps · $colors colours", 0, resampled.size))
-                val palette = GifQuantizer.medianCut(resampled, colors)
+                val palette = GifQuantizer.buildPalette(resampled, colors)
                 val indices = GifQuantizer.mapFrames(resampled, palette)
-                val writer = GifWriter(SIZE, SIZE, palette)
+                val writer = GifWriter(SIZE, SIZE, palette.colors, palette.transparentIndex)
                 indices.forEach { writer.addFrame(it, delayCentis = 100 / fps) }
                 val bytes = writer.finish()
                 onProgress(ExportProgress("Encoding $fps fps · $colors colours", resampled.size, resampled.size))
@@ -125,6 +132,7 @@ object GifExporter {
                     fits,
                     System.currentTimeMillis() - started,
                     sampledMs,
+                    cutout != null,
                 )
                 if (best == null || bytes.size < best.bytes) {
                     best = result
