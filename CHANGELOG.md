@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.6] — 2026-12-07
+
+### Fixed
+- Chroma keying no longer floods through the anti-aliased edge into the subject
+  (the preview could show "removed 99%" with an empty frame). Chroma mode now
+  matches strictly on CbCr distance without neighbour drift; the RGB mode keeps
+  a small drift but with a much tighter global cap.
+
 ## [0.8.5] — 2026-12-07
 
 ### Changed

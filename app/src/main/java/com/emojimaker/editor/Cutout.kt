@@ -101,7 +101,10 @@ object Cutout {
         val keySq = config.tolerance * config.tolerance * 3
         val extraTolerance = min(config.tolerance, 18)
         val extraSq = extraTolerance * extraTolerance * 3
-        val globalSq = 150 * 150 * 3
+        // Chroma keys do not need neighbour drift (shadows share the same
+        // chroma). Allow only a small drift on the RGB path, otherwise the flood
+        // walks through the anti-aliased edge and eats the subject.
+        val globalSq = if (useChroma) keySq * 2 else 60 * 60 * 3
 
         fun fitsKey(c: Int): Boolean {
             if (metricSq(c, config.keyColor, keyYcc, useChroma) <= keySq) return true
@@ -145,9 +148,9 @@ object Cutout {
             if (!nearAnyKey(c)) return
             val localTolerance = (config.tolerance / 2).coerceIn(3, 24)
             val localSq = localTolerance * localTolerance * 3
-            if (fitsKey(c) || isLetterbox(c) ||
+            val drift = !useChroma &&
                 metricSq(c, frame[from], toYcbcr(frame[from]), useChroma) <= localSq
-            ) {
+            if (fitsKey(c) || isLetterbox(c) || drift) {
                 background[index] = true
                 queue[tail++] = index
             }

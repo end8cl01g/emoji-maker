@@ -200,6 +200,31 @@ class CutoutTest {
     }
 
     @Test
+    fun doesNotLeakIntoTheSubjectThroughASoftEdge() {
+        val brown = 0xFFA07050.toInt()
+        val frame = IntArray(size * size) { 0xFF00B140.toInt() }
+        for (y in 10 until 22) {
+            for (x in 10 until 22) frame[y * size + x] = brown
+        }
+        // one-pixel blend between green and brown (anti-aliased edge)
+        for (y in 9..22) {
+            for (x in 9..22) {
+                if (frame[y * size + x] == 0xFF00B140.toInt()) {
+                    frame[y * size + x] = 0xFF507060.toInt()
+                }
+            }
+        }
+        val out = Cutout.apply(
+            frame,
+            size,
+            Cutout.Config(0x00B140, tolerance = 40, outlinePx = 0, edgeShrinkPx = 0),
+        )
+        assertEquals(0, out[0] ushr 24)
+        assertEquals(brown and 0xFFFFFF, out[16 * size + 16] and 0xFFFFFF)
+        assertEquals(0xFF, out[10 * size + 10] ushr 24) // subject corner survives
+    }
+
+    @Test
     fun keepsEverythingWhenToleranceIsZeroAndColoursDiffer() {
         val out = Cutout.apply(
             frameWithSquare(),
