@@ -51,9 +51,9 @@ class GifEncoderSpikeTest {
         for (combo in combos) {
             val frames = resample(frames15, combo.fps)
             val started = System.currentTimeMillis()
-            val palette = GifQuantizer.medianCut(frames, combo.colors)
+            val palette = GifQuantizer.buildPalette(frames, combo.colors)
             val indices = GifQuantizer.mapFrames(frames, palette)
-            val writer = GifWriter(128, 128, palette)
+            val writer = GifWriter(128, 128, palette.colors, palette.transparentIndex)
             indices.forEach { writer.addFrame(it, delayCentis = 100 / combo.fps) }
             val bytes = writer.finish()
             val ms = System.currentTimeMillis() - started

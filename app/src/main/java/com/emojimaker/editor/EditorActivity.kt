@@ -27,7 +27,10 @@ class EditorActivity : ComponentActivity() {
                         .background(EM.Bg)
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    EditorScreen(initialUri = intent?.data)
+                    EditorScreen(
+                        initialUri = intent?.data,
+                        initialCutout = intent?.getBooleanExtra("cutout", false) ?: false,
+                    )
                 }
             }
         }

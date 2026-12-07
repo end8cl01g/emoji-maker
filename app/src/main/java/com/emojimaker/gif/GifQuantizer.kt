@@ -1,28 +1,102 @@
 package com.emojimaker.gif
 
 import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Median-cut palette builder + nearest-colour mapper.
  *
- * Frames are ARGB int arrays (alpha is ignored: Discord emoji GIFs use a single
- * transparent index, which the caller can reserve).
+ * Frames are ARGB. When any pixel is transparent (alpha 0) the palette reserves
+ * index 0 for that and quantises the remaining colours into 1..maxColors-1.
  */
 object GifQuantizer {
 
-    fun medianCut(frames: List<IntArray>, maxColors: Int): IntArray {
-        // Sampling every 3rd pixel is plenty for a 64-colour palette and keeps
-        // the box-splitting fast on device.
+    data class Palette(val colors: IntArray, val transparentIndex: Int)
+
+    fun buildPalette(frames: List<IntArray>, maxColors: Int): Palette {
+        val transparent = hasTransparency(frames)
+        val slots = if (transparent) maxColors - 1 else maxColors
         val pixels = ArrayList<Int>(frames.size * frames[0].size / 3 + 16)
         for (frame in frames) {
             var i = 0
             while (i < frame.size) {
-                pixels.add(frame[i] and 0xFFFFFF)
+                val p = frame[i]
+                if ((p ushr 24) != 0) pixels.add(p and 0xFFFFFF)
                 i += 3
             }
         }
-        return medianCutPixels(pixels, maxColors)
+        val quantized = if (pixels.isEmpty()) IntArray(256) else medianCutPixels(pixels, slots)
+
+        val palette = IntArray(256)
+        if (transparent) {
+            palette[0] = 0xFFFFFF
+            for (i in 0 until minOf(slots, 255)) palette[i + 1] = quantized[i]
+            for (i in slots + 1 until 256) palette[i] = palette[max(1, slots)]
+            return Palette(palette, 0)
+        }
+        for (i in 0 until minOf(slots, 256)) palette[i] = quantized[i.coerceAtMost(quantized.size - 1)]
+        for (i in slots until 256) palette[i] = palette[max(0, slots - 1)]
+        return Palette(palette, -1)
+    }
+
+    fun mapFrames(frames: List<IntArray>, palette: Palette): List<ByteArray> {
+        val lut = buildLookupTable(palette)
+        return frames.map { frame ->
+            val out = ByteArray(frame.size)
+            for (i in frame.indices) {
+                val p = frame[i]
+                if (palette.transparentIndex >= 0 && (p ushr 24) == 0) {
+                    out[i] = palette.transparentIndex.toByte()
+                } else {
+                    val index = (((p shr 19) and 0x1F) shl 10) or
+                        (((p shr 11) and 0x1F) shl 5) or
+                        ((p shr 3) and 0x1F)
+                    out[i] = lut[index]
+                }
+            }
+            out
+        }
+    }
+
+    private fun hasTransparency(frames: List<IntArray>): Boolean =
+        frames.any { frame -> frame.any { (it ushr 24) == 0 } }
+
+    /** RGB555 -> palette index (never the transparent slot). */
+    private fun buildLookupTable(palette: Palette): ByteArray {
+        val lut = ByteArray(32768)
+        val start = if (palette.transparentIndex >= 0) 1 else 0
+        for (r in 0 until 32) {
+            val rr = (r shl 3) or (r shr 2)
+            for (g in 0 until 32) {
+                val gg = (g shl 3) or (g shr 2)
+                for (b in 0 until 32) {
+                    val bb = (b shl 3) or (b shr 2)
+                    lut[(r shl 10) or (g shl 5) or b] =
+                        nearest((rr shl 16) or (gg shl 8) or bb, palette.colors, start)
+                }
+            }
+        }
+        return lut
+    }
+
+    private fun nearest(color: Int, palette: IntArray, start: Int): Byte {
+        val r = (color shr 16) and 0xFF
+        val g = (color shr 8) and 0xFF
+        val b = color and 0xFF
+        var best = start
+        var bestDistance = Int.MAX_VALUE
+        for (i in start until 256) {
+            val p = palette[i]
+            val dr = r - ((p shr 16) and 0xFF)
+            val dg = g - ((p shr 8) and 0xFF)
+            val db = b - (p and 0xFF)
+            val d = dr * dr + dg * dg + db * db
+            if (d < bestDistance) {
+                bestDistance = d
+                best = i
+                if (d == 0) break
+            }
+        }
+        return best.toByte()
     }
 
     private class Box(val colors: MutableList<Int>) {
@@ -94,69 +168,8 @@ object GifQuantizer {
         }
 
         val palette = IntArray(256)
-        for (i in boxes.indices) {
-            val c = boxes[i].average()
-            palette[i] = c
-        }
-        // duplicate the last colour into unused slots
+        for (i in boxes.indices) palette[i] = boxes[i].average()
         for (i in boxes.size until 256) palette[i] = palette[max(0, boxes.size - 1)]
         return palette
-    }
-
-    fun mapFrames(frames: List<IntArray>, palette: IntArray): List<ByteArray> {
-        val lut = buildLookupTable(palette)
-        return frames.map { frame -> mapFrame(frame, lut) }
-    }
-
-    fun mapFrame(frame: IntArray, palette: IntArray): ByteArray =
-        mapFrame(frame, buildLookupTable(palette))
-
-    /** RGB555 -> palette index. 32k lookups instead of 256 comparisons/pixel. */
-    private fun buildLookupTable(palette: IntArray): ByteArray {
-        val lut = ByteArray(32768)
-        for (r in 0 until 32) {
-            val rr = (r shl 3) or (r shr 2)
-            for (g in 0 until 32) {
-                val gg = (g shl 3) or (g shr 2)
-                for (b in 0 until 32) {
-                    val bb = (b shl 3) or (b shr 2)
-                    lut[(r shl 10) or (g shl 5) or b] = nearest((rr shl 16) or (gg shl 8) or bb, palette)
-                }
-            }
-        }
-        return lut
-    }
-
-    private fun mapFrame(frame: IntArray, lut: ByteArray): ByteArray {
-        val out = ByteArray(frame.size)
-        for (i in frame.indices) {
-            val p = frame[i]
-            val index = (((p shr 19) and 0x1F) shl 10) or
-                (((p shr 11) and 0x1F) shl 5) or
-                ((p shr 3) and 0x1F)
-            out[i] = lut[index]
-        }
-        return out
-    }
-
-    private fun nearest(color: Int, palette: IntArray): Byte {
-        val r = (color shr 16) and 0xFF
-        val g = (color shr 8) and 0xFF
-        val b = color and 0xFF
-        var best = 0
-        var bestDistance = Int.MAX_VALUE
-        for (i in 0 until 256) {
-            val p = palette[i]
-            val dr = r - ((p shr 16) and 0xFF)
-            val dg = g - ((p shr 8) and 0xFF)
-            val db = b - (p and 0xFF)
-            val d = dr * dr + dg * dg + db * db
-            if (d < bestDistance) {
-                bestDistance = d
-                best = i
-                if (d == 0) break
-            }
-        }
-        return best.toByte()
     }
 }

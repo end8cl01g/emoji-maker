@@ -32,9 +32,8 @@ it can trim real video and produce a Discord-legal emoji.
 
 1. **M1 — real single-clip tool (3–4 weeks)**: pick → trim → 1:1 → GIF ≤256 KiB →
    save + share. This is already useful.
-2. **M2 — cutout (2–4 weeks)**: chroma key + white outline; ML segmentation is a
-   later upgrade (ML Kit subject segmentation is image-only, so video needs a
-   per-frame model).
+2. **M2 — cutout: done in v0.8.0** (chroma key, white outline, transparent GIF,
+   auto corner key + presets). ML segmentation remains an optional upgrade.
 3. **M3 — batch + polish (2–3 weeks)**: 6 clips, 32 px preview from the real GIF,
    error handling, device matrix.
 

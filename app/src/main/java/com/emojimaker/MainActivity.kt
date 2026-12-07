@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
         startActivity(
             Intent(this, com.emojimaker.editor.EditorActivity::class.java)
                 .setData(uri)
+                .putExtra("cutout", intent.getBooleanExtra("cutout", false))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
         )
     }
