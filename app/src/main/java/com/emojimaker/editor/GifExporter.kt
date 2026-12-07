@@ -47,12 +47,11 @@ object GifExporter {
     const val MAX_BYTES = 256 * 1024
     private const val SAMPLE_FPS = 12
 
+    // Three rungs keep the worst case at two encodes; the physics of GIF is
+    // roughly bytes ∝ fps x colours^(1/2), so the middle jump is safe.
     private val ladder = listOf(
         12 to 64,
-        10 to 64,
-        12 to 32,
         10 to 32,
-        8 to 32,
         8 to 16,
     )
 

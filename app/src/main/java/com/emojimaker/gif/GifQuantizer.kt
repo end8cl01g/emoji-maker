@@ -12,8 +12,16 @@ import kotlin.math.min
 object GifQuantizer {
 
     fun medianCut(frames: List<IntArray>, maxColors: Int): IntArray {
-        val pixels = ArrayList<Int>(frames.size * frames[0].size)
-        for (frame in frames) for (p in frame) pixels.add(p and 0xFFFFFF)
+        // Sampling every 3rd pixel is plenty for a 64-colour palette and keeps
+        // the box-splitting fast on device.
+        val pixels = ArrayList<Int>(frames.size * frames[0].size / 3 + 16)
+        for (frame in frames) {
+            var i = 0
+            while (i < frame.size) {
+                pixels.add(frame[i] and 0xFFFFFF)
+                i += 3
+            }
+        }
         return medianCutPixels(pixels, maxColors)
     }
 
@@ -95,12 +103,39 @@ object GifQuantizer {
         return palette
     }
 
-    fun mapFrames(frames: List<IntArray>, palette: IntArray): List<ByteArray> =
-        frames.map { mapFrame(it, palette) }
+    fun mapFrames(frames: List<IntArray>, palette: IntArray): List<ByteArray> {
+        val lut = buildLookupTable(palette)
+        return frames.map { frame -> mapFrame(frame, lut) }
+    }
 
-    fun mapFrame(frame: IntArray, palette: IntArray): ByteArray {
+    fun mapFrame(frame: IntArray, palette: IntArray): ByteArray =
+        mapFrame(frame, buildLookupTable(palette))
+
+    /** RGB555 -> palette index. 32k lookups instead of 256 comparisons/pixel. */
+    private fun buildLookupTable(palette: IntArray): ByteArray {
+        val lut = ByteArray(32768)
+        for (r in 0 until 32) {
+            val rr = (r shl 3) or (r shr 2)
+            for (g in 0 until 32) {
+                val gg = (g shl 3) or (g shr 2)
+                for (b in 0 until 32) {
+                    val bb = (b shl 3) or (b shr 2)
+                    lut[(r shl 10) or (g shl 5) or b] = nearest((rr shl 16) or (gg shl 8) or bb, palette)
+                }
+            }
+        }
+        return lut
+    }
+
+    private fun mapFrame(frame: IntArray, lut: ByteArray): ByteArray {
         val out = ByteArray(frame.size)
-        for (i in frame.indices) out[i] = nearest(frame[i], palette)
+        for (i in frame.indices) {
+            val p = frame[i]
+            val index = (((p shr 19) and 0x1F) shl 10) or
+                (((p shr 11) and 0x1F) shl 5) or
+                ((p shr 3) and 0x1F)
+            out[i] = lut[index]
+        }
         return out
     }
 
