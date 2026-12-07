@@ -316,10 +316,17 @@ fun EditorScreen(initialUri: Uri? = null) {
             Card(colors = CardDefaults.cardColors(containerColor = EM.Surface)) {
                 Column(Modifier.padding(14.dp)) {
                     Text(
-                        "${exported.bytes / 1024} KB · 128×128 · ${exported.fps} fps · ${exported.frames} frames",
+                        "${exported.bytes / 1024} KB · 128×128 · ${exported.fps} fps" +
+                            " · ${exported.frames} frames",
                         color = EM.TextPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "sample ${"%.1f".format(exported.samplingMs / 1000f)} s" +
+                            " · total ${"%.1f".format(exported.elapsedMs / 1000f)} s",
+                        color = Color(0xFF949BA4),
+                        fontSize = 12.sp,
                     )
                     if (!exported.fitsBudget) {
                         Text(

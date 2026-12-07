@@ -30,6 +30,8 @@ data class ExportResult(
     val colors: Int,
     val frames: Int,
     val fitsBudget: Boolean,
+    val elapsedMs: Long,
+    val samplingMs: Long,
 )
 
 /**
@@ -81,42 +83,31 @@ object GifExporter {
         onProgress: (ExportProgress) -> Unit,
     ): ExportResult = withContext(Dispatchers.Default) {
         val durationMs = (endMs - startMs).coerceAtLeast(200)
-        val frameCount = ((durationMs / 1000.0) * SAMPLE_FPS).roundToInt().coerceIn(2, 90)
+        val started = System.currentTimeMillis()
 
-        onProgress(ExportProgress("Sampling frames", 0, frameCount))
-        val frames = ArrayList<IntArray>(frameCount)
-        val retriever = MediaMetadataRetriever()
-        try {
-            retriever.setDataSource(context, uri)
-            var last: IntArray? = null
-            for (i in 0 until frameCount) {
-                coroutineContext.ensureActive()
-                val timeUs = (startMs + i * 1000L / SAMPLE_FPS) * 1000
-                val bitmap = retriever.getFrameAtTime(
-                    timeUs,
-                    MediaMetadataRetriever.OPTION_CLOSEST,
-                )
-                if (bitmap == null) {
-                    android.util.Log.w("GifExporter", "null frame at ${timeUs / 1000} ms (i=$i)")
-                }
-                val pixels = bitmap?.let { toSquare(it) } ?: last
-                if (pixels == null) {
-                    throw IllegalStateException("No frame could be decoded at ${timeUs / 1000} ms")
-                }
-                last = pixels
-                frames.add(pixels)
-
-                onProgress(ExportProgress("Sampling frames", i + 1, frameCount))
-            }
-        } finally {
-            retriever.release()
+        onProgress(ExportProgress("Sampling frames", 0, 0))
+        val frames = try {
+            VideoFrameSampler.sample(
+                context = context,
+                uri = uri,
+                startMs = startMs,
+                endMs = endMs,
+                targetFps = SAMPLE_FPS,
+                targetSize = SIZE,
+            ) { done, total -> onProgress(ExportProgress("Sampling frames", done, total)) }.frames
+        } catch (codecFailure: Throwable) {
+            // Some devices/containers only work through MediaMetadataRetriever.
+            sampleWithRetriever(context, uri, startMs, endMs, onProgress)
         }
+        coroutineContext.ensureActive()
+        val sampledMs = System.currentTimeMillis() - started
+        if (frames.isEmpty()) error("No frames could be decoded")
 
         var best: ExportResult? = null
         for ((fps, colors) in ladder) {
             coroutineContext.ensureActive()
             try {
-                val resampled = resample(frames, fps)
+                val resampled = resample(frames, durationMs, fps)
                 onProgress(ExportProgress("Encoding $fps fps · $colors colours", 0, resampled.size))
                 val palette = GifQuantizer.medianCut(resampled, colors)
                 val indices = GifQuantizer.mapFrames(resampled, palette)
@@ -126,23 +117,62 @@ object GifExporter {
                 onProgress(ExportProgress("Encoding $fps fps · $colors colours", resampled.size, resampled.size))
 
                 val fits = bytes.size <= MAX_BYTES
-                val result = ExportResult(target, bytes.size, fps, colors, resampled.size, fits)
+                val result = ExportResult(
+                    target,
+                    bytes.size,
+                    fps,
+                    colors,
+                    resampled.size,
+                    fits,
+                    System.currentTimeMillis() - started,
+                    sampledMs,
+                )
                 if (best == null || bytes.size < best.bytes) {
                     best = result
                     target.writeBytes(bytes)
                 }
                 if (fits) break
             } catch (failure: Throwable) {
-                // try the next rung; keep the smallest successful attempt
                 if (best == null && failure is Error) throw failure
             }
         }
-
         best ?: error("export produced no GIF")
     }
 
-    private fun resample(frames: List<IntArray>, fps: Int): List<IntArray> {
-        val target = max(2, ((frames.size / SAMPLE_FPS.toFloat()) * fps).roundToInt())
+    private fun sampleWithRetriever(
+        context: Context,
+        uri: Uri,
+        startMs: Long,
+        endMs: Long,
+        onProgress: (ExportProgress) -> Unit,
+    ): List<IntArray> {
+        val durationMs = (endMs - startMs).coerceAtLeast(200)
+        val frameCount = ((durationMs / 1000.0) * SAMPLE_FPS).roundToInt().coerceIn(2, 90)
+        val frames = ArrayList<IntArray>(frameCount)
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            var last: IntArray? = null
+            for (i in 0 until frameCount) {
+                val timeUs = (startMs + i * 1000L / SAMPLE_FPS) * 1000
+                val bitmap = retriever.getFrameAtTime(
+                    timeUs,
+                    MediaMetadataRetriever.OPTION_CLOSEST,
+                )
+                val pixels = bitmap?.let { toSquare(it) } ?: last
+                    ?: throw IllegalStateException("No frame at ${timeUs / 1000} ms")
+                last = pixels
+                frames.add(pixels)
+                onProgress(ExportProgress("Sampling frames", i + 1, frameCount))
+            }
+        } finally {
+            retriever.release()
+        }
+        return frames
+    }
+
+    private fun resample(frames: List<IntArray>, durationMs: Long, fps: Int): List<IntArray> {
+        val target = max(2, ((durationMs / 1000f) * fps).roundToInt())
         if (target >= frames.size) return frames
         if (target <= 1) return listOf(frames.first())
         return (0 until target).map { i ->
