@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] — 2026-12-07
+
+### Changed
+- Chat preview redesigned as a neutral messenger layout: initial avatar, plain
+  name/timestamp, a message bubble with the sticker and "sent a sticker", and a
+  cleanly rebuilt magnifier. No Discord-style message block remains.
+- The magnifier is now composed from the sticker artwork instead of a crop of
+  the old screen.
+
 ## [0.2.0] — 2026-12-07
 
 ### Changed

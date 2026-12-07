@@ -143,7 +143,7 @@ docs/RELEASE.md                                     簽名／secrets／release �
 
 ## 8. 已定決策（2026-12-07）
 
-1. 公開 release **去 Discord 化**（改字、換 icon、主色由 blurple 改成 violet `#8B5CF6`；保留深色風格）。
+1. 公開 release **去 Discord 化**（改字、換 icon、主色 violet `#8B5CF6`、chat 改成中性 messenger 版面；保留深色風格）。
 2. Code **MIT**；設計圖素材 **All rights reserved**（見 `NOTICE`）。
 3. **本地 keystore** 簽名（唔入 CI secrets，除非另有決定）。
 4. CI：PR/push **build + verify**；tag 只做 verify＋unsigned artifact，正式簽名由 `scripts/release.sh` 本地做。

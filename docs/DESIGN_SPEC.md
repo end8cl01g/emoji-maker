@@ -62,11 +62,13 @@ gaps 15, origin `(28,297)`; each cell: checker tile 19, cat, `1.5s` badge top-ri
 ø40 green check bottom-right (−12,−10); card `(29,898) 710×269` with speed slider
 (x 315–675, yellow) and 86×44 switch.
 
-**Chat** — outer card `(30,216) 708×474` `#353D48`; inner message card
-`(62,312) 645×282` `#2A2D35`; avatar ø100 at `(78,352)`; username at x 224 (green),
-timestamp muted; `GGWP!`; 32px emoji drawn at 96px; magnifier disc ø324 at `(382,526)`
-(spills over the card, ring `#6D7480`); playback card `(30,772) 708×382`;
-Dark/Light switch right; filmstrip 528×110 with 12px checker and badge.
+**Chat (0.3.0, neutral redesign)** — outer card `(30,216) 708×474` `#353D48`;
+title "Chat Preview" at `(64,252)`; avatar ø54 violet disc at `(106,332)` with a
+"K" initial; name "Kaito" at `(150,316)`, time "10:42" right-aligned at `(690,320)`;
+message bubble `(64,372) 306×148` `#2A2D35` radius 24 with a 96px sticker and
+"GGWP!" / "sent a sticker"; magnifier disc ø324 at `(382,526)` (dark `#2E343E`
+fill, cat sticker, 3px `#6D7480` ring, "Zoom" label); playback card
+`(30,772) 708×382` unchanged.
 
 ## Assets and provenance
 

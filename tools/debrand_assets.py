@@ -5,7 +5,7 @@ The original six screens are a Discord-style concept.  Discord's brand
 guidelines forbid imitating the app's look and feel and forbid using their
 marks, so the public build ships these edited copies:
 
-* "Discord Chat 32px Preview" -> "Chat 32px Preview"
+* "Discord Chat 32px Preview" -> "Chat Preview" (and a neutral messenger block)
 * "Discord Size Optimizer"   -> "Emoji Size Optimizer"
 * "Upload to Discord"        -> "Upload to Server"
 * the Clyde-in-a-shield server icon -> a neutral emoji disc
@@ -179,25 +179,104 @@ def patch_server_icon(img: Image.Image) -> None:
     img.paste(layer.resize((w, h), Image.LANCZOS), (0, 0), layer.resize((w, h), Image.LANCZOS))
 
 
+def sticker_from_trim(img: Image.Image):
+    """Cut the hero cat out of the trim screen (checkerboard flood fill)."""
+    from scipy import ndimage
+
+    box = (112, 212, 656, 744)
+    crop = np.asarray(img.crop(box)).astype(np.int32)
+    dark = np.sqrt(((crop - np.array([39, 40, 44])) ** 2).sum(axis=2)) < 14
+    light = np.sqrt(((crop - np.array([63, 66, 71])) ** 2).sum(axis=2)) < 14
+    checker = dark | light
+    labels, _ = ndimage.label(checker)
+    sizes = np.bincount(labels.ravel())
+    bg = sizes[1:].argmax() + 1 if len(sizes) > 1 else 0
+    alpha = np.where(labels == bg, 0, 255).astype(np.uint8)
+
+    fg, _ = ndimage.label(alpha > 0)
+    fg_sizes = np.bincount(fg.ravel())
+    fg_sizes[0] = 0
+    keep = fg_sizes.argmax()
+    alpha[fg != keep] = 0
+    ys, xs = np.where(alpha > 0)
+    cat = np.dstack([crop.astype(np.uint8), alpha])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    return Image.fromarray(cat, "RGBA")
+
+
+def redesign_chat(img: Image.Image, trim_source: Image.Image) -> None:
+    """Replace the Discord-style message block with a neutral messenger layout."""
+    cat = sticker_from_trim(trim_source)
+
+    card_bg = local_color(img, (44, 232, 724, 676))
+    d = ImageDraw.Draw(img)
+    d.rectangle((44, 232, 724, 676), fill=card_bg)
+
+    title_font = ImageFont.truetype(str(FONT_SEMIBOLD), 34)
+    body_font = ImageFont.truetype(str(FONT_SEMIBOLD), 30)
+    name_font = ImageFont.truetype(str(FONT_SEMIBOLD), 30)
+    meta_font = ImageFont.truetype(str(FONT_MEDIUM), 22)
+
+    d.text((64, 252), "Chat Preview", font=title_font, fill=(169, 176, 186))
+
+    # avatar: violet disc with an initial
+    ax, ay, ar = 106, 332, 27
+    for radius in range(ar, 0, -1):
+        t = radius / ar
+        col = (
+            int(139 + (88 - 139) * (1 - t)),
+            int(92 + (101 - 92) * (1 - t)),
+            int(246 + (242 - 246) * (1 - t)),
+        )
+        d.ellipse((ax - radius, ay - radius, ax + radius, ay + radius), fill=col)
+    initial_font = ImageFont.truetype(str(FONT_SEMIBOLD), 26)
+    d.text((ax, ay), "K", font=initial_font, fill=(255, 255, 255), anchor="mm")
+
+    d.text((150, 316), "Kaito", font=name_font, fill=(242, 243, 245))
+    d.text((690, 320), "10:42", font=meta_font, fill=(148, 155, 164), anchor="ra")
+
+    # message bubble
+    bubble = (64, 372, 370, 520)
+    bubble_color = (42, 45, 53)
+    d.rounded_rectangle(bubble, radius=24, fill=bubble_color)
+    emoji = cat.copy()
+    emoji.thumbnail((96, 96), Image.LANCZOS)
+    img.paste(emoji, (82, 392), emoji)
+    d.text((192, 402), "GGWP!", font=body_font, fill=(242, 243, 245))
+    d.text((192, 448), "sent a sticker", font=meta_font, fill=(148, 155, 164))
+
+    # magnifier: clean disc built from the sticker, not a crop of the old screen
+    dx, dy, dr = 382, 526, 162
+    disc = Image.new("RGBA", (dr * 2, dr * 2), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(disc)
+    dd.ellipse((0, 0, dr * 2 - 1, dr * 2 - 1), fill=(46, 52, 62, 255))
+    big = cat.copy()
+    big.thumbnail((dr * 2 - 10, dr * 2 - 10), Image.LANCZOS)
+    disc.alpha_composite(big, ((dr * 2 - big.width) // 2, (dr * 2 - big.height) // 2 + 8))
+    mask = Image.new("L", disc.size, 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, dr * 2 - 1, dr * 2 - 1), fill=255)
+    disc.putalpha(Image.composite(disc.getchannel("A"), Image.new("L", disc.size, 0), mask))
+    img.paste(disc, (dx, dy), disc)
+    d.ellipse((dx, dy, dx + dr * 2 - 1, dy + dr * 2 - 1), outline=(109, 116, 128), width=3)
+
+    d.line((330, 500, 400, 556), fill=(140, 147, 160), width=3)
+    zoom_font = ImageFont.truetype(str(FONT_MEDIUM), 25)
+    d.text((628, 492), "Zoom", font=zoom_font, fill=(185, 190, 199))
+
+
 def main() -> None:
     zf = zipfile.ZipFile(ROOT / "Discord Maker.zip")
     originals = ROOT / "docs/mockups"
     originals.mkdir(parents=True, exist_ok=True)
 
     out = ROOT / "app/src/main/res/drawable-nodpi"
+    trim_source = Image.open(io.BytesIO(zf.read(SOURCES["screen_trim.jpg"]))).convert("RGB")
     for name, src in SOURCES.items():
         raw = zf.read(src)
         (originals / src).write_bytes(raw)
         img = Image.open(io.BytesIO(raw)).convert("RGB")
 
         if name == "screen_chat.jpg":
-            box = (56, 244, 486, 296)
-            bg = local_color(img, box)
-            ImageDraw.Draw(img).rectangle(box, fill=bg)
-            font = ImageFont.truetype(str(FONT_SEMIBOLD), 34)
-            d = ImageDraw.Draw(img)
-            bb = d.textbbox((0, 0), "Chat 32px Preview", font=font)
-            d.text((64, 254 - bb[1]), "Chat 32px Preview", font=font, fill=(169, 176, 186))
+            redesign_chat(img, trim_source)
         elif name == "screen_size.jpg":
             patch_size_title(img)
             patch_upload_button(img)
