@@ -506,8 +506,8 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                     )
                     Text("White outline ${outline}px", color = Color(0xFFB5BAC1), fontSize = 12.sp)
                     Slider(
-                        value = outline / 10f,
-                        onValueChange = { outline = (it * 10).toInt() },
+                        value = outline / 6f,
+                        onValueChange = { outline = (it * 6f).toInt().coerceIn(0, 6) },
                     )
                 }
             }

@@ -181,20 +181,12 @@ object Cutout {
         repeat(config.edgeShrinkPx.coerceIn(0, 3)) {
             erodeInPlace(foreground, size)
         }
-        var outline = foreground
-        repeat(config.outlinePx.coerceIn(0, 12)) {
-            outline = dilate(outline, size)
-        }
-
-        val out = IntArray(size * size)
-        for (i in out.indices) {
-            out[i] = when {
-                foreground[i] -> frame[i] or (0xFF shl 24)
-                outline[i] -> 0xFFFFFFFF.toInt()
-                else -> 0
-            }
-        }
-        return out
+        return OutlineRenderer.composite(
+            frame,
+            foreground,
+            size,
+            config.outlinePx.coerceIn(0, 12),
+        )
     }
 
     private fun erodeInPlace(mask: BooleanArray, size: Int) {
@@ -252,33 +244,6 @@ object Cutout {
         return tail + 1
     }
 
-    private fun dilate(mask: BooleanArray, size: Int): BooleanArray {
-        val out = BooleanArray(size * size)
-        for (y in 0 until size) {
-            for (x in 0 until size) {
-                if (mask[y * size + x]) {
-                    out[y * size + x] = true
-                    continue
-                }
-                var hit = false
-                for (dy in -1..1) {
-                    if (hit) break
-                    val ny = y + dy
-                    if (ny < 0 || ny >= size) continue
-                    for (dx in -1..1) {
-                        val nx = x + dx
-                        if (nx < 0 || nx >= size) continue
-                        if (mask[ny * size + nx]) {
-                            hit = true
-                            break
-                        }
-                    }
-                }
-                out[y * size + x] = hit
-            }
-        }
-        return out
-    }
 
     /** Small helper used by the UI to show the detected key colour. */
     fun contrastTextColor(color: Int): Int {

@@ -4,7 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.8.6] — 2026-12-07
+## [0.9.0] — 2026-12-07
+
+### Changed
+- White outline is now rendered from a **distance transform** on a 4x
+  supersampled mask instead of iterative 3x3 dilation. The ring is uniform on
+  every side (tested: 4 px on all four sides), corners stay round and the
+  Chebyshev spikes are gone.
+- Outline slider is 0–6 px; preview and export share the same renderer.
+
+
 
 ### Fixed
 - Chroma keying no longer floods through the anti-aliased edge into the subject

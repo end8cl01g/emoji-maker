@@ -25,12 +25,13 @@ class CutoutGifIntegrationTest {
             keyColor = Cutout.detectKey(greenScreenFrame(), size),
             tolerance = 20,
             outlinePx = 2,
+            edgeShrinkPx = 0,
         )
         val cut = listOf(greenScreenFrame(), greenScreenFrame()).map {
             Cutout.apply(it, size, config)
         }
         assertEquals(0, cut[0][0] ushr 24)
-        assertEquals(0xFFFFFFFF.toInt(), cut[0][19 * size + 19])
+        assertEquals(0xFFFFFFFF.toInt(), cut[0][19 * size + 30]) // ring edge midpoint
 
         val palette = GifQuantizer.buildPalette(cut, 64)
         assertEquals(0, palette.transparentIndex)

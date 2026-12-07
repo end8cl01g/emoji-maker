@@ -225,6 +225,41 @@ class CutoutTest {
     }
 
     @Test
+    fun outlineHasUniformWidthOnEverySide() {
+        val square = IntArray(size * size) { 0xFF00B140.toInt() }
+        for (y in 10 until 22) {
+            for (x in 10 until 22) square[y * size + x] = 0xFFC08040.toInt()
+        }
+        val out = Cutout.apply(
+            square,
+            size,
+            Cutout.Config(0x00B140, tolerance = 20, outlinePx = 4, edgeShrinkPx = 0),
+        )
+
+        fun ringWidth(from: Int, to: Int, point: (Int) -> Int): Int {
+            var count = 0
+            var i = from
+            while (i != to && point(i) == 0xFFFFFFFF.toInt()) {
+                count++
+                i += if (to > from) 1 else -1
+            }
+            return count
+        }
+
+        val left = ringWidth(6, 10) { x -> out[16 * size + x] }
+        val right = ringWidth(22, 26) { x -> out[16 * size + x] }
+        val top = ringWidth(6, 10) { y -> out[y * size + 16] }
+        val bottom = ringWidth(22, 26) { y -> out[y * size + 16] }
+
+        assertEquals(4, left)
+        assertEquals(4, right)
+        assertEquals(4, top)
+        assertEquals(4, bottom)
+        // one pixel further out is transparent, not a stray ring pixel
+        assertEquals(0, out[16 * size + 5] ushr 24)
+    }
+
+    @Test
     fun keepsEverythingWhenToleranceIsZeroAndColoursDiffer() {
         val out = Cutout.apply(
             frameWithSquare(),
