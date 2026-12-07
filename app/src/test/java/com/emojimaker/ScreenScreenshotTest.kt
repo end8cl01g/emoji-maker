@@ -77,7 +77,7 @@ class ScreenScreenshotTest {
     fun chat() {
         start()
         tap("Convert GIF")
-        tap("Upload to Discord")
+        tap("Upload to Server")
         capture("chat")
     }
 }
