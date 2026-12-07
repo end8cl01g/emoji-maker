@@ -2,6 +2,7 @@ package com.emojimaker
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -71,6 +72,43 @@ class ScreenScreenshotTest {
         start()
         tap("Speed tool")
         capture("clips")
+    }
+
+    @Test
+    fun pickerFilter() {
+        start()
+        tap("Select Video")
+        composeRule.onNodeWithTag("filter_2").performClick()
+        composeRule.waitForIdle()
+        capture("picker_filter_downloads")
+    }
+
+    @Test
+    fun sizeFps24() {
+        start()
+        tap("Convert GIF")
+        composeRule.onNodeWithTag("fps_24").performClick()
+        composeRule.waitForIdle()
+        capture("size_fps24")
+    }
+
+    @Test
+    fun clipsNoDrop() {
+        start()
+        tap("Speed tool")
+        composeRule.onNodeWithTag("drop_switch").performClick()
+        composeRule.waitForIdle()
+        capture("clips_no_drop")
+    }
+
+    @Test
+    fun chatToggleOn() {
+        start()
+        tap("Convert GIF")
+        tap("Upload to Server")
+        composeRule.onNodeWithTag("chat_switch").performClick()
+        composeRule.waitForIdle()
+        capture("chat_toggle_on")
     }
 
     @Test

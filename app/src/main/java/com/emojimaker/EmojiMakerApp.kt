@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emojimaker.ui.EM
 import com.emojimaker.ui.EmojiMakerTheme
+import com.emojimaker.ui.ScreenOverlays
 import kotlinx.coroutines.delay
 
 const val DESIGN_W = 768
@@ -66,6 +67,7 @@ fun EmojiMakerApp() {
                                 .clickable { spot.onClick() },
                         )
                     }
+                    ScreenOverlays(state)
                 }
             }
         }

@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] — 2026-12-07
+
+### Added
+- Live control layer on top of the static screens: source filters, FPS segments,
+  target server, drop-frame switch, speed slider (drag), chroma/outline sliders
+  (drag) with value pills, colour swatches, play/pause and the chat switch now
+  actually change state and redraw.
+- Four new interaction goldens: `picker_filter_downloads`, `size_fps24`,
+  `clips_no_drop`, `chat_toggle_on`.
+
+### Changed
+- Fidelity against the shipped artwork is now 0.965–0.999 SSIM (was 1.0000):
+  the redrawn controls use the platform font instead of the baked artwork.
+
 ## [0.3.0] — 2026-12-07
 
 ### Changed

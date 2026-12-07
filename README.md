@@ -1,7 +1,8 @@
 # EmojiMaker — 1:1 UI prototype (靜態貼圖 + 互動熱區)
 
 由 6 張設計圖 1:1 還原嘅 Android UI 原型：每個畫面都係原設計圖（已去品牌化），
-上面疊透明互動熱區。**唔會剪片、轉 GIF、儲存或上傳**，純粹展示流程同按鈕。
+上面疊透明互動熱區，同埋一層**會真正變嘅控制項**（filter、FPS、slider、switch、swatch、play）。
+**唔會剪片、轉 GIF、儲存或上傳**，純粹展示流程同按鈕。
 
 > ⚠️ 非官方、非 Discord 出品。公開版本已移除 "Discord" 字樣同 Clyde 標誌。
 > 素材權利見 [`NOTICE`](NOTICE)；程式碼用 MIT。

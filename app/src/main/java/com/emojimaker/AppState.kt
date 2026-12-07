@@ -29,6 +29,18 @@ class AppState {
     var lightChat by mutableStateOf(false)
     var status by mutableStateOf<String?>(null)
 
+    // live control state (overlaid on the static screens)
+    var filter by mutableStateOf(0)
+    var fps by mutableStateOf(15)
+    var server by mutableStateOf(0)
+    var dropFrames by mutableStateOf(true)
+    var speed by mutableStateOf(1.5f)
+    var playing by mutableStateOf(false)
+    var swatch by mutableStateOf(-1)
+    var chroma by mutableStateOf(0f)
+    var outline by mutableStateOf(4)
+    var loopMode by mutableStateOf(1)
+
     fun go(target: Screen) {
         screen = target
     }
