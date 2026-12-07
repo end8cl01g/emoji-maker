@@ -14,23 +14,30 @@ animation, then encodes them with the new `GifWriter` (GIF89a + LZW) and
 `GifQuantizer` (median cut + nearest colour). Bitmaps are decoded with Android
 APIs under Robolectric, i.e. the same code path the app will use.
 
+After the M1.1 optimisations (RGB555 lookup table + palette sampling every 3rd
+pixel):
+
 | fps | colours | frames | size | encode time |
 |---|---|---|---|---|
-| 15 | 256 | 27 | 351 KiB ❌ | 1.4 s |
-| 15 | 64 | 27 | **239 KiB ✓** | 0.8 s |
-| 12 | 64 | 22 | **192 KiB ✓** | 0.7 s |
-| 12 | 32 | 22 | **146 KiB ✓** | 0.7 s |
-| 10 | 32 | 18 | **120 KiB ✓** | 0.9 s |
+| 15 | 256 | 27 | **219 KiB ✓** | 0.54 s |
+| 15 | 64 | 27 | **197 KiB ✓** | 0.25 s |
+| 12 | 64 | 22 | **161 KiB ✓** | 0.29 s |
+| 12 | 32 | 22 | **127 KiB ✓** | 0.13 s |
+| 10 | 32 | 18 | **105 KiB ✓** | 0.11 s |
+
+(The first pass measured 351/239/192/146/120 KiB; the lookup table made the
+nearest-colour mapping 3–6× faster and the sampled palette slightly smaller.)
 
 Encode time is on the CI-class JVM; a mid-range phone will be slower but this is
 well under a second per second of animation.
 
 ## Recommendation
 
-1. Start at **12 fps / 64 colours** (192 KiB, comfortable headroom).
-2. If the result is still >256 KiB (busy footage), fall back in this order:
-   10 fps/64 → 12 fps/32 → 10 fps/32 (120 KiB).
-3. Keep 15 fps/64 only for very simple stickers, it is 7 KiB from the limit.
+1. Start at **12 fps / 64 colours** (161 KiB, comfortable headroom).
+2. If the result is still >256 KiB (busy footage), jump to **10 fps / 32**
+   (the ladder in the app is 12/64 → 10/32 → 8/16).
+3. 15 fps/64 is viable for stickers (197 KiB); 15/256 is 219 KiB but rarely
+   worth the palette size.
 4. Transparency: reserve one palette index (the writer already supports a
    transparent index) and let the sticker outline stay opaque.
 
