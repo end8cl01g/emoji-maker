@@ -1,0 +1,43 @@
+NOTICE
+======
+
+EmojiMaker — UI prototype
+Copyright (c) 2026 EmojiMaker contributors
+
+1. Source code
+--------------
+The source code in this repository is licensed under the MIT License; see
+LICENSE.
+
+2. Screens and artwork
+----------------------
+The six screen designs under app/src/main/res/drawable-nodpi/screen_*.jpg are
+derived from the design mockups supplied with this project ("Discord Maker.zip",
+originals kept in docs/mockups/). They are included for demonstration of the
+prototype only.
+
+  All rights reserved. No licence is granted to reuse, redistribute or sell
+  these images, except as part of a verbatim copy of this repository for the
+  purpose of viewing or evaluating the prototype.
+
+The public build is de-branded: the word "Discord" and the Discord "Clyde"
+mark were removed/redrawn by tools/debrand_assets.py. The original mockups
+remain in docs/mockups/ for attribution and comparison only and are not part
+of the shipped APK.
+
+3. Trademarks
+-------------
+Discord is a trademark of Discord Inc. This project is **not affiliated with,
+sponsored by or endorsed by Discord Inc.** It is an independent UI concept.
+The shipped screens avoid Discord marks and do not copy the official app.
+
+4. Fonts
+--------
+tools/fonts/Poppins-*.ttf are used only by the de-branding script to redraw
+labels. Poppins is licensed under the SIL Open Font License 1.1. The fonts are
+not bundled in the APK.
+
+5. No warranty
+--------------
+This is a static UI prototype. It does not process video, create GIFs, store
+files or upload anything. It is provided "as is", without warranty of any kind.

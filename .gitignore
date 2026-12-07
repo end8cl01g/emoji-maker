@@ -1,0 +1,34 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android
+local.properties
+
+# Source material is not redistributed (original mockups contain third-party marks)
+Discord Maker.zip
+docs/mockups/
+tools/fonts/
+dist/
+
+# Release signing — never commit the key or its passwords
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Roborazzi intermediates (goldens under app/src/test/screenshots are committed)
+**/build/outputs/roborazzi/
+**/build/reports/roborazzi/
+
+.kotlin/

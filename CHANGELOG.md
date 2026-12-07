@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] — 2026-12-07
+
+### Added
+- Six screens reproduced 1:1 from the design mockups: trim, clip picker,
+  background/border, size optimizer, trimmed clips, chat preview.
+- Transparent interaction hotspots with `contentDescription` labels for every
+  visible button, chip, slider and switch; dummy actions with toast feedback.
+- System back returns to the trim screen; gear opens a settings dialog.
+- Roborazzi screenshot tests (768×1376 goldens) and a fidelity report tool.
+- Release signing via a local keystore, plus CI for build + golden verification.
+- Public build is de-branded (no Discord wordmark or Clyde mark).
+
+### Notes
+- This is a static UI prototype; no media processing is performed.
+- Mockup artwork: all rights reserved (see NOTICE). Code: MIT.
