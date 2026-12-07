@@ -14,12 +14,17 @@ import java.io.File
 /** Writes the finished GIF to the gallery and hands it to the share sheet. */
 object GifSaver {
 
-    fun saveToGallery(context: Context, file: File, displayName: String): Uri {
+    fun saveToGallery(
+        context: Context,
+        file: File,
+        displayName: String,
+        mime: String = "image/gif",
+    ): Uri {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/gif")
+                put(MediaStore.Images.Media.MIME_TYPE, mime)
                 put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/EmojiMaker")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
@@ -39,15 +44,15 @@ object GifSaver {
             dir.mkdirs()
             val target = File(dir, displayName)
             file.copyTo(target, overwrite = true)
-            MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf("image/gif"), null)
+            MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf(mime), null)
             Uri.fromFile(target)
         }
     }
 
-    fun share(context: Context, file: File) {
+    fun share(context: Context, file: File, mime: String = "image/gif") {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/gif"
+            type = mime
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

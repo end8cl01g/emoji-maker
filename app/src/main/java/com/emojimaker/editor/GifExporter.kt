@@ -6,6 +6,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import com.emojimaker.gif.GifQuantizer
 import com.emojimaker.gif.GifWriter
+import com.emojimaker.gif.WebpAnimEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -23,6 +24,11 @@ data class VideoInfo(
 
 data class ExportProgress(val step: String, val done: Int, val total: Int)
 
+enum class OutputFormat(val extension: String, val mime: String) {
+    GIF("gif", "image/gif"),
+    WEBP("webp", "image/webp"),
+}
+
 data class ExportResult(
     val file: File,
     val bytes: Int,
@@ -35,6 +41,7 @@ data class ExportResult(
     val transparent: Boolean,
     val keyColor: Int? = null,
     val removedPercent: Int? = null,
+    val format: OutputFormat = OutputFormat.GIF,
 )
 
 /**
@@ -83,6 +90,7 @@ object GifExporter {
         endMs: Long,
         target: File,
         cutout: Cutout.Config? = null,
+        format: OutputFormat = OutputFormat.WEBP,
         onProgress: (ExportProgress) -> Unit,
     ): ExportResult = withContext(Dispatchers.Default) {
         val durationMs = (endMs - startMs).coerceAtLeast(200)
@@ -117,24 +125,35 @@ object GifExporter {
         if (frames.isEmpty()) error("No frames could be decoded")
 
         var best: ExportResult? = null
-        for ((fps, colors) in ladder) {
+        val steps: List<Triple<Int, Int, Int>> = if (format == OutputFormat.WEBP) {
+            // fps, quality, colours(unused)
+            listOf(Triple(12, 80, 0), Triple(10, 80, 0), Triple(12, 60, 0), Triple(10, 60, 0), Triple(8, 60, 0))
+        } else {
+            listOf(Triple(12, 64, 64), Triple(10, 32, 32), Triple(8, 16, 16))
+        }
+        for ((fps, qualityParam, colours) in steps) {
             coroutineContext.ensureActive()
             try {
                 val resampled = resample(frames, durationMs, fps)
-                onProgress(ExportProgress("Encoding $fps fps · $colors colours", 0, resampled.size))
-                val palette = GifQuantizer.buildPalette(resampled, colors)
-                val indices = GifQuantizer.mapFrames(resampled, palette)
-                val writer = GifWriter(SIZE, SIZE, palette.colors, palette.transparentIndex)
-                indices.forEach { writer.addFrame(it, delayCentis = 100 / fps) }
-                val bytes = writer.finish()
-                onProgress(ExportProgress("Encoding $fps fps · $colors colours", resampled.size, resampled.size))
+                val label = if (format == OutputFormat.WEBP) "Encoding $fps fps · q$qualityParam" else "Encoding $fps fps · $colours colours"
+                onProgress(ExportProgress(label, 0, resampled.size))
+                val bytes = if (format == OutputFormat.WEBP) {
+                    WebpAnimEncoder.encode(resampled, SIZE, fps, qualityParam)
+                } else {
+                    val palette = GifQuantizer.buildPalette(resampled, colours)
+                    val indices = GifQuantizer.mapFrames(resampled, palette)
+                    val writer = GifWriter(SIZE, SIZE, palette.colors, palette.transparentIndex)
+                    indices.forEach { writer.addFrame(it, delayCentis = 100 / fps) }
+                    writer.finish()
+                }
+                onProgress(ExportProgress(label, resampled.size, resampled.size))
 
                 val fits = bytes.size <= MAX_BYTES
                 val result = ExportResult(
                     target,
                     bytes.size,
                     fps,
-                    colors,
+                    colours,
                     resampled.size,
                     fits,
                     System.currentTimeMillis() - started,
@@ -142,6 +161,7 @@ object GifExporter {
                     cutout != null,
                     usedKey,
                     removedPercent,
+                    format,
                 )
                 if (best == null || bytes.size < best.bytes) {
                     best = result

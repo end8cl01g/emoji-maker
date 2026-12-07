@@ -106,6 +106,7 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
     var preset by remember { mutableStateOf(0) } // 0 = auto corners
     var removeBlack by remember { mutableStateOf(false) }
     var removePieces by remember { mutableStateOf(false) }
+    var outputFormat by remember { mutableStateOf(OutputFormat.WEBP) }
     var previewBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var previewKey by remember { mutableStateOf<Int?>(null) }
     var previewRemoved by remember { mutableStateOf<Int?>(null) }
@@ -196,7 +197,7 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
     fun startExport() {
         val uri = videoUri ?: return
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val file = File(dir, "emoji_${System.currentTimeMillis()}.gif")
+        val file = File(dir, "emoji_${System.currentTimeMillis()}.${outputFormat.extension}")
         exporting = true
         result = null
         error = null
@@ -212,7 +213,15 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                 } else {
                     null
                 }
-                val exported = GifExporter.export(context, uri, startMs, endMs, file, config) { update ->
+                val exported = GifExporter.export(
+                    context,
+                    uri,
+                    startMs,
+                    endMs,
+                    file,
+                    config,
+                    outputFormat,
+                ) { update ->
                     mainHandler.post { progress = update }
                 }
                 result = exported
@@ -355,6 +364,22 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
 
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            listOf(OutputFormat.WEBP, OutputFormat.GIF).forEach { option ->
+                val active = outputFormat == option
+                Text(
+                    option.name,
+                    color = if (active) Color.White else Color(0xFFB5BAC1),
+                    fontSize = 13.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (active) EM.Accent else Color(0xFF2B2D31))
+                        .clickable { outputFormat = option }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             Button(
                 onClick = { startExport() },
                 enabled = !exporting && endMs - startMs >= 300,
@@ -611,7 +636,8 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                                     savedUri = GifSaver.saveToGallery(
                                         context,
                                         exported.file,
-                                        "emoji_${System.currentTimeMillis()}.gif",
+                                        "emoji_${System.currentTimeMillis()}.${exported.format.extension}",
+                                        exported.format.mime,
                                     )
                                 } catch (failure: Throwable) {
                                     error = failure.message ?: "Could not save"
@@ -620,7 +646,11 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                             colors = ButtonDefaults.buttonColors(containerColor = EM.Accent),
                         ) { Text(if (savedUri == null) "Save to gallery" else "Saved") }
                         Spacer(Modifier.width(10.dp))
-                        OutlinedButton(onClick = { GifSaver.share(context, exported.file) }) {
+                        OutlinedButton(
+                            onClick = {
+                                GifSaver.share(context, exported.file, exported.format.mime)
+                            },
+                        ) {
                             Text("Share")
                         }
                     }

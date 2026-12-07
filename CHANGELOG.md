@@ -4,7 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] — 2026-12-07
+## [0.10.0] — 2026-12-07
+
+### Added
+- **Animated WebP export** (default), with GIF still available. WebP is roughly
+  30–50% smaller at the same quality and keeps real 8-bit alpha.
+- WebP container is written on-device: each frame is encoded by the platform
+  WebP encoder, then packed into VP8X/ANIM/ANMF chunks (no NDK).
+
+
 
 ### Changed
 - White outline is now rendered from a **distance transform** on a 4x
