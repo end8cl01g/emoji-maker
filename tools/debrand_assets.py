@@ -110,6 +110,50 @@ def local_color(img: Image.Image, box, shrink=4) -> tuple[int, int, int]:
     return tuple(int(v) for v in np.median(border, axis=0))
 
 
+def strip_picker_selection(img: Image.Image) -> None:
+    """Remove the baked selected ring + badge from the first clip cell.
+
+    The ring is a ~10px violet band inside the cell edge.  It is replaced with
+    the synthetic checkerboard (fitted phase) because the selection is now drawn
+    live in Compose, and the band is hidden under that border by default.
+    """
+    import numpy as np
+
+    cell = (29, 758, 377, 947)
+    w = cell[2] - cell[0]
+    h = cell[3] - cell[1]
+    a = np.asarray(img.crop(cell)).astype(np.int32)
+
+    sample = a[70:140, 200:270]
+    lum = sample.mean(axis=2)
+    yy, xx = np.mgrid[70:140, 200:270]
+    best = None
+    for px in range(19):
+        for py in range(19):
+            pattern = ((xx - px) // 19 + (yy - py) // 19) % 2 == 0
+            score = float(((lum > 52) == pattern).mean())
+            if best is None or score > best[0]:
+                best = (score, px, py)
+    _, px, py = best
+
+    gy, gx = np.mgrid[0:h, 0:w]
+    light = ((gx - px) // 19 + (gy - py) // 19) % 2 == 0
+    checker = np.zeros((h, w, 3), dtype=np.int32)
+    checker[light] = (63, 66, 71)
+    checker[~light] = (39, 40, 44)
+
+    from PIL import ImageDraw
+
+    mask = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(mask)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=18, outline=255, width=22)
+    d.ellipse((310 - 24, 36 - 24, 310 + 24, 36 + 24), fill=255)
+    m = np.asarray(mask) > 0
+
+    a[m] = checker[m]
+    img.paste(Image.fromarray(a.astype(np.uint8)), cell[:2])
+
+
 def patch_size_title(img: Image.Image) -> None:
     box = (54, 810, 400, 862)
     bg = local_color(img, box)
@@ -277,6 +321,8 @@ def main() -> None:
 
         if name == "screen_chat.jpg":
             redesign_chat(img, trim_source)
+        elif name == "screen_picker.jpg":
+            strip_picker_selection(img)
         elif name == "screen_size.jpg":
             patch_size_title(img)
             patch_upload_button(img)

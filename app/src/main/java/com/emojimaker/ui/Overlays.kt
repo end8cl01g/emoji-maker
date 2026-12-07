@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -126,6 +127,45 @@ private fun BoxScope.PickerOverlay(state: AppState) {
                 fontSize = 27.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
+            )
+        }
+    }
+
+    // live selection ring + check badge
+    val cells = listOf(
+        intArrayOf(29, 758, 348, 189),
+        intArrayOf(393, 758, 346, 189),
+        intArrayOf(29, 965, 348, 190),
+        intArrayOf(393, 965, 346, 190),
+    )
+    val cell = cells[state.selectedClip.coerceIn(0, cells.size - 1)]
+    Box(
+        Modifier
+            .offset(cell[0].dp, cell[1].dp)
+            .size(cell[2].dp, cell[3].dp)
+            .border(8.dp, EM.Accent, RoundedCornerShape(18.dp)),
+    )
+    Box(
+        Modifier
+            .offset((cell[0] + cell[2] - 58).dp, (cell[1] + 16).dp)
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(EM.Accent),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(24.dp)) {
+            val p = Path().apply {
+                moveTo(0f, size.height * 0.55f)
+                lineTo(size.width * 0.4f, size.height * 0.92f)
+                lineTo(size.width, size.height * 0.12f)
+            }
+            drawPath(
+                p,
+                Color(0xFF1E1F22),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 4.dp.toPx(),
+                    cap = StrokeCap.Round,
+                ),
             )
         }
     }
@@ -395,6 +435,17 @@ private fun BoxScope.TrimOverlay(state: AppState) {
 
 @Composable
 private fun BoxScope.ChatOverlay(state: AppState) {
+    // loop mode: repaint both pills so the active one is obvious
+    Cover(20, 1192, 740, 112, EM.Bg)
+    LoopButton(
+        x = 31, y = 1200, w = 324, h = 97,
+        text = "Ping-Pong", active = state.loopMode == 0, pingPong = true,
+    ) { state.loopMode = 0 }
+    LoopButton(
+        x = 403, y = 1200, w = 333, h = 97,
+        text = "Normal Loop", active = state.loopMode == 1, pingPong = false,
+    ) { state.loopMode = 1 }
+
     Cover(600, 860, 112, 82)
     Box(
         Modifier
@@ -413,5 +464,52 @@ private fun BoxScope.ChatOverlay(state: AppState) {
                 .clip(CircleShape)
                 .background(Color.White),
         )
+    }
+}
+
+@Composable
+private fun BoxScope.LoopButton(
+    x: Int,
+    y: Int,
+    w: Int,
+    h: Int,
+    text: String,
+    active: Boolean,
+    pingPong: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .offset(x.dp, y.dp)
+            .size(w.dp, h.dp)
+            .clip(RoundedCornerShape(48.5.dp))
+            .background(if (active) EM.Accent else Color(0xFF343A48))
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Canvas(Modifier.size(32.dp)) {
+            val stroke = 3.dp.toPx()
+            val c = Color.White
+            if (pingPong) {
+                drawLine(c, Offset(0f, size.height * 0.3f), Offset(size.width, size.height * 0.3f), stroke, cap = StrokeCap.Round)
+                drawLine(c, Offset(size.width * 0.7f, size.height * 0.05f), Offset(size.width, size.height * 0.3f), stroke, cap = StrokeCap.Round)
+                drawLine(c, Offset(0f, size.height * 0.7f), Offset(size.width, size.height * 0.7f), stroke, cap = StrokeCap.Round)
+                drawLine(c, Offset(size.width * 0.3f, size.height * 0.95f), Offset(0f, size.height * 0.7f), stroke, cap = StrokeCap.Round)
+            } else {
+                drawArc(
+                    c,
+                    startAngle = 40f,
+                    sweepAngle = 280f,
+                    useCenter = false,
+                    topLeft = Offset(size.width * 0.08f, size.height * 0.08f),
+                    size = androidx.compose.ui.geometry.Size(size.width * 0.84f, size.height * 0.84f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round),
+                )
+                drawLine(c, Offset(size.width * 0.78f, 0f), Offset(size.width * 0.92f, size.height * 0.22f), stroke, cap = StrokeCap.Round)
+            }
+        }
+        Box(Modifier.size(14.dp))
+        Text(text, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
     }
 }

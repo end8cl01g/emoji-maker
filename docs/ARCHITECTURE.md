@@ -41,9 +41,9 @@ variant (kept in git history, `dev-history`) is the starting point.
 
 - **Only some controls repaint.** `ui/Overlays.kt` redraws filters, FPS, server,
   drop switch, both background sliders, speed, swatches, play/pause and the chat
-  switch on top of the artwork. Clip selection, loop buttons and the export/save
-  actions still only toast, because moving their indicator would mean repainting
-  the baked card.
+  switch on top of the artwork. Clip selection and loop mode repaint too (the baked
+  selection ring was removed from the picker artwork); only Browse/Save/Export
+  toast.
 - **Text is raster.** It does not reflow, translate or scale with font settings.
 - **Accessibility**: each hotspot is a clickable node with a label; the picture
   itself is described only by the screen `contentDescription`.
@@ -153,8 +153,7 @@ Rules (also in AGENTS.md):
 ## 8. Known limits
 
 - Text is raster: it cannot be selected, translated or enlarged.
-- Clip selection, loop mode and the secondary actions are toast-only; the rest
-  of the controls are live.
+- Browse Files, Save and Export are toast-only; every other control is live.
 - The live controls are drawn with the platform font, so those areas differ
   slightly from the mockup artwork (0.965–0.999 SSIM vs 1.0000).
 - 24:43 design on 20:9 screens → bottom letterbox.

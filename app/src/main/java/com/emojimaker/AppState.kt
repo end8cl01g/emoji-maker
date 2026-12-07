@@ -31,6 +31,7 @@ class AppState {
 
     // live control state (overlaid on the static screens)
     var filter by mutableStateOf(0)
+    var selectedClip by mutableStateOf(0)
     var fps by mutableStateOf(15)
     var server by mutableStateOf(0)
     var dropFrames by mutableStateOf(true)
@@ -78,10 +79,10 @@ fun Screen.hotspots(state: AppState): List<Hotspot> = when (this) {
         Hotspot(210, 660, 196, 64, "Screen Rec") { state.status = "Filter: Screen Rec" },
         Hotspot(420, 660, 188, 64, "Downloads") { state.status = "Filter: Downloads" },
         Hotspot(617, 660, 151, 64, "Favorites") { state.status = "Filter: Favorites" },
-        Hotspot(29, 758, 348, 189, "Clip 0:02") { state.status = "Selected clip 0:02" },
-        Hotspot(393, 758, 346, 189, "Clip 0:04") { state.status = "Selected clip 0:04" },
-        Hotspot(29, 965, 348, 190, "Clip 0:01") { state.status = "Selected clip 0:01" },
-        Hotspot(393, 965, 346, 190, "Clip 0:03") { state.status = "Selected clip 0:03" },
+        Hotspot(29, 758, 348, 189, "Clip 0:02") { state.selectedClip = 0 },
+        Hotspot(393, 758, 346, 189, "Clip 0:04") { state.selectedClip = 1 },
+        Hotspot(29, 965, 348, 190, "Clip 0:01") { state.selectedClip = 2 },
+        Hotspot(393, 965, 346, 190, "Clip 0:03") { state.selectedClip = 3 },
         Hotspot(31, 1200, 324, 97, "Browse Files") { state.status = "Browse Files (demo)" },
         Hotspot(403, 1200, 333, 97, "Import Clip") { state.go(Screen.Trim) },
     )
@@ -128,7 +129,7 @@ fun Screen.hotspots(state: AppState): List<Hotspot> = when (this) {
             state.lightChat = !state.lightChat
             state.status = if (state.lightChat) "Light chat" else "Dark chat"
         },
-        Hotspot(31, 1200, 324, 97, "Ping-Pong") { state.status = "Ping-Pong loop" },
-        Hotspot(403, 1200, 333, 97, "Normal Loop") { state.status = "Normal loop" },
+        Hotspot(31, 1200, 324, 97, "Ping-Pong") { state.loopMode = 0 },
+        Hotspot(403, 1200, 333, 97, "Normal Loop") { state.loopMode = 1 },
     )
 }

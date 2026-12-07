@@ -112,6 +112,23 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun pickerSecondClip() {
+        start()
+        tap("Select Video")
+        tap("Clip 0:04")
+        capture("picker_second_clip")
+    }
+
+    @Test
+    fun chatPingPong() {
+        start()
+        tap("Convert GIF")
+        tap("Upload to Server")
+        tap("Ping-Pong")
+        capture("chat_pingpong")
+    }
+
+    @Test
     fun chat() {
         start()
         tap("Convert GIF")

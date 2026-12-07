@@ -119,7 +119,7 @@ adb shell am start -n com.emojimaker/.MainActivity
 
 ## 6. 已知限制
 
-- 畫面係靜態圖，但 `ui/Overlays.kt` 會喺上面重畫 filter／FPS／server／抽幀／slider／swatch／play／chat switch；揀片、loop 模式、Save/Export 仍然只出 toast。
+- 畫面係靜態圖，但 `ui/Overlays.kt` 會喺上面重畫 filter／FPS／server／抽幀／slider／swatch／play／chat switch／揀片／loop 模式；只有 Browse Files、Save、Export 係 toast。
 - 20:9 手機會以闊度縮放，底部留背景色。
 - 冇真實媒體處理、冇儲存、冇上傳。
 - 圖由 AI 生成 mockup 裁剪／修改而來；素材權利見 `NOTICE`。

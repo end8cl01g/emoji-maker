@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] — 2026-12-07
+
+### Added
+- Clip selection is now live: the ring and check badge move to the tapped cell
+  (the baked ring was removed from the artwork).
+- Loop mode is live: Ping-Pong / Normal Loop repaint with the active one in the
+  accent colour.
+- Two more interaction goldens: `picker_second_clip`, `chat_pingpong`.
+
 ## [0.4.0] — 2026-12-07
 
 ### Added
