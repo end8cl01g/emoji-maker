@@ -52,6 +52,22 @@ class CutoutTest {
     }
 
     @Test
+    fun keepsInteriorPixelsThatMatchTheBackground() {
+        val frame = frameWithSquare()
+        // a green patch inside the red square must not become a hole
+        for (y in 14 until 18) {
+            for (x in 14 until 18) frame[y * size + x] = green
+        }
+        val out = Cutout.apply(
+            frame,
+            size,
+            Cutout.Config(green, tolerance = 10, outlinePx = 0),
+        )
+        assertEquals(0, out[0] ushr 24) // border background still removed
+        assertEquals(0xFF, out[16 * size + 16] ushr 24) // interior patch stays
+    }
+
+    @Test
     fun keepsEverythingWhenToleranceIsZeroAndColoursDiffer() {
         val out = Cutout.apply(
             frameWithSquare(),

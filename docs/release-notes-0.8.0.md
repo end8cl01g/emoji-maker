@@ -14,9 +14,10 @@ Cut the background out and get a transparent emoji.
 
 ## Good to know
 
-- Chroma key needs a fairly flat background (green screen, solid wall, plain
-  game capture). On busy footage the auto key may remove nothing — raise the
-  tolerance or pick a preset.
+- Only background **connected to the image border** is removed, so a
+  same-coloured patch inside the subject (hair, shirt, eyes) no longer leaves a
+  hole. Chroma key still needs a fairly flat background; on busy footage the
+  auto key may remove nothing — raise the tolerance or pick a preset.
 - GIF transparency is 1-bit; the white outline is what keeps the edges clean at
   32 px.
 - Everything else is unchanged: 128×128, ≤256 KiB, save + share, no upload.

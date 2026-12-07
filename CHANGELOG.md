@@ -14,7 +14,9 @@ All notable changes to this project are documented here. The format follows
 - The editor scrolls, so the result card (Save / Share) is always reachable.
 
 ### Notes
-- Chroma key needs a reasonably flat background; auto picks the corner colour.
+- The mask is border-connected: same-coloured pixels inside the subject stay
+  opaque instead of becoming holes. Chroma key still needs a fairly flat
+  background; auto picks the corner colour.
 - Transparency is 1-bit (GIF), softened by the outline.
 
 ## [0.7.1] — 2026-12-07 (M1.1)

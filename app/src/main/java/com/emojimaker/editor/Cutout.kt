@@ -39,21 +39,53 @@ object Cutout {
      * outline of [Config.outlinePx] pixels. Kept pixels keep their colour.
      */
     fun apply(frame: IntArray, size: Int, config: Config): IntArray {
-        val background = BooleanArray(size * size)
         val kr = (config.keyColor shr 16) and 0xFF
         val kg = (config.keyColor shr 8) and 0xFF
         val kb = config.keyColor and 0xFF
         val toleranceSq = config.tolerance * config.tolerance * 3
 
+        val matches = BooleanArray(size * size)
         for (i in frame.indices) {
             val c = frame[i]
             val dr = ((c shr 16) and 0xFF) - kr
             val dg = ((c shr 8) and 0xFF) - kg
             val db = (c and 0xFF) - kb
-            background[i] = dr * dr + dg * dg + db * db <= toleranceSq
+            matches[i] = dr * dr + dg * dg + db * db <= toleranceSq
         }
 
-        // Foreground mask, then dilate for the white border.
+        // Only the background connected to the image border is removed. A
+        // same-coloured patch inside the subject (hair, shirt, eyes) stays
+        // opaque instead of leaving a hole.
+        val background = BooleanArray(size * size)
+        val queue = IntArray(size * size)
+        var head = 0
+        var tail = 0
+
+        fun push(index: Int) {
+            if (!background[index] && matches[index]) {
+                background[index] = true
+                queue[tail++] = index
+            }
+        }
+
+        for (x in 0 until size) {
+            push(x)
+            push((size - 1) * size + x)
+        }
+        for (y in 0 until size) {
+            push(y * size)
+            push(y * size + size - 1)
+        }
+        while (head < tail) {
+            val index = queue[head++]
+            val x = index % size
+            val y = index / size
+            if (x > 0) push(index - 1)
+            if (x < size - 1) push(index + 1)
+            if (y > 0) push(index - size)
+            if (y < size - 1) push(index + size)
+        }
+
         val foreground = BooleanArray(size * size) { !background[it] }
         var outline = foreground
         repeat(config.outlinePx.coerceIn(0, 12)) {
