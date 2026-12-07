@@ -29,7 +29,7 @@ class CutoutTest {
         val out = Cutout.apply(
             frameWithSquare(),
             size,
-            Cutout.Config(green, tolerance = 10, outlinePx = 0),
+            Cutout.Config(green, tolerance = 10, outlinePx = 0, edgeShrinkPx = 0),
         )
         assertEquals(0, out[0] ushr 24) // corner transparent
         assertEquals(0xFF, out[16 * size + 16] ushr 24) // subject opaque
@@ -41,7 +41,7 @@ class CutoutTest {
         val out = Cutout.apply(
             frameWithSquare(),
             size,
-            Cutout.Config(green, tolerance = 10, outlinePx = 2),
+            Cutout.Config(green, tolerance = 10, outlinePx = 2, edgeShrinkPx = 0),
         )
         // one pixel outside the square becomes white
         assertEquals(0xFFFFFFFF.toInt(), out[9 * size + 9])
@@ -61,7 +61,7 @@ class CutoutTest {
         val out = Cutout.apply(
             frame,
             size,
-            Cutout.Config(green, tolerance = 10, outlinePx = 0),
+            Cutout.Config(green, tolerance = 10, outlinePx = 0, edgeShrinkPx = 0),
         )
         assertEquals(0, out[0] ushr 24) // border background still removed
         assertEquals(0xFF, out[16 * size + 16] ushr 24) // interior patch stays
@@ -83,7 +83,7 @@ class CutoutTest {
 
         assertEquals(cream and 0xFFFFFF, Cutout.detectKey(frame, size))
 
-        val out = Cutout.apply(frame, size, Cutout.Config(cream and 0xFFFFFF, 12, 0))
+        val out = Cutout.apply(frame, size, Cutout.Config(cream and 0xFFFFFF, 12, 0, edgeShrinkPx = 0))
         assertEquals(0, out[0] ushr 24) // black bar removed
         assertEquals(0, out[16 * size + 2] ushr 24) // cream background removed
         assertEquals(red, out[16 * size + 16] and 0xFFFFFF)
@@ -106,7 +106,7 @@ class CutoutTest {
             for (x in 12 until 20) frame[y * size + x] = red
         }
         val key = Cutout.detectKey(frame, size)
-        val out = Cutout.apply(frame, size, Cutout.Config(key, tolerance = 24, outlinePx = 0))
+        val out = Cutout.apply(frame, size, Cutout.Config(key, tolerance = 24, outlinePx = 0, edgeShrinkPx = 0))
 
         assertEquals(0, out[0] ushr 24) // top edge removed
         assertEquals(0, out[(size - 1) * size + 0] ushr 24) // bottom edge removed
@@ -129,7 +129,13 @@ class CutoutTest {
         val out = Cutout.apply(
             frame,
             size,
-            Cutout.Config(white, tolerance = 24, outlinePx = 0, extraKeys = listOf(0x000000)),
+            Cutout.Config(
+                white,
+                tolerance = 24,
+                outlinePx = 0,
+                extraKeys = listOf(0x000000),
+                edgeShrinkPx = 0,
+            ),
         )
         assertEquals(0, out[0] ushr 24) // black bar gone
         assertEquals(0, out[10 * size + 2] ushr 24) // white background gone
@@ -143,16 +149,28 @@ class CutoutTest {
         for (y in 1 until 3) {
             for (x in 1 until 3) frame[y * size + x] = 0xFF00FFFF.toInt()
         }
-        val without = Cutout.apply(frame, size, Cutout.Config(green, 10, 0))
+        val without = Cutout.apply(frame, size, Cutout.Config(green, 10, 0, edgeShrinkPx = 0))
         assertEquals(0xFF, without[1 * size + 1] ushr 24)
 
         val cleaned = Cutout.apply(
             frame,
             size,
-            Cutout.Config(green, 10, 0, minPiecePercent = 2),
+            Cutout.Config(green, 10, 0, minPiecePercent = 2, edgeShrinkPx = 0),
         )
         assertEquals(0, cleaned[1 * size + 1] ushr 24) // small piece dropped
         assertEquals(0xFF, cleaned[16 * size + 16] ushr 24) // subject kept
+    }
+
+    @Test
+    fun erodesTheEdgeFringe() {
+        val out = Cutout.apply(
+            frameWithSquare(),
+            size,
+            Cutout.Config(green, tolerance = 10, outlinePx = 2, edgeShrinkPx = 1),
+        )
+        // the square was 10..21; with a 1px shrink its outermost ring is gone
+        assertEquals(0xFF, out[16 * size + 16] ushr 24) // centre kept
+        assertEquals(0xFFFFFFFF.toInt(), out[10 * size + 10]) // ring replaced by outline
     }
 
     @Test
@@ -160,7 +178,7 @@ class CutoutTest {
         val out = Cutout.apply(
             frameWithSquare(),
             size,
-            Cutout.Config(0x123456, tolerance = 0, outlinePx = 0),
+            Cutout.Config(0x123456, tolerance = 0, outlinePx = 0, edgeShrinkPx = 0),
         )
         assertTrue(out.all { (it ushr 24) == 0xFF })
     }

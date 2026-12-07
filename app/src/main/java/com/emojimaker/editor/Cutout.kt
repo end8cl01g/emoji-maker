@@ -15,6 +15,7 @@ object Cutout {
         val outlinePx: Int, // 0..12 white border thickness
         val extraKeys: List<Int> = emptyList(),
         val minPiecePercent: Int = 0, // drop detached pieces smaller than this %
+        val edgeShrinkPx: Int = 1, // erode the matte to kill the background fringe
     )
 
     /**
@@ -141,6 +142,12 @@ object Cutout {
         if (config.minPiecePercent > 0) {
             dropSmallPieces(foreground, size, config.minPiecePercent)
         }
+        // Chroma keying always leaves a one-pixel fringe of background colour on
+        // the matte edge. Shrinking the matte by a pixel removes it; the white
+        // outline is then drawn from the shrunk mask, so the edge stays clean.
+        repeat(config.edgeShrinkPx.coerceIn(0, 3)) {
+            erodeInPlace(foreground, size)
+        }
         var outline = foreground
         repeat(config.outlinePx.coerceIn(0, 12)) {
             outline = dilate(outline, size)
@@ -155,6 +162,21 @@ object Cutout {
             }
         }
         return out
+    }
+
+    private fun erodeInPlace(mask: BooleanArray, size: Int) {
+        val snapshot = mask.copyOf()
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val index = y * size + x
+                if (!snapshot[index]) continue
+                val keep = (x > 0 && snapshot[index - 1]) &&
+                    (x < size - 1 && snapshot[index + 1]) &&
+                    (y > 0 && snapshot[index - size]) &&
+                    (y < size - 1 && snapshot[index + size])
+                if (!keep) mask[index] = false
+            }
+        }
     }
 
     private fun dropSmallPieces(foreground: BooleanArray, size: Int, percent: Int) {
