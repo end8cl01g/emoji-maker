@@ -41,6 +41,17 @@ it can trim real video and produce a Discord-legal emoji.
 Total: **~7–11 weeks** for one experienced Android developer, down from ~12–16
 before the upload cut (no OAuth/bot/backend).
 
+## M1 status
+
+Done on `v0.7.0`: Photo Picker → `VideoView` preview → range trim (max 3 s) →
+`MediaMetadataRetriever` sampling at 12 fps → centre-crop 1:1 → GIF size ladder
+(12/64 → 10/32 → 8/16) → gallery + share sheet. Measured on a 720×1600 device:
+BBB 3 s clip exported as 30 frames / 128×128 / 32 colours / **238 KB** in ~20 s.
+
+Still open for M1.1: frame sampling is ~0.5 s per frame (full decode per seek) —
+switch to `MediaExtractor` + `MediaCodec` for sequential decoding; the preview is
+letterboxed rather than cropped; no per-frame transparency yet.
+
 ## Spike status (spike/gif-128)
 
 The encoder risk is **retired**: a pure-Kotlin GIF89a writer + median-cut

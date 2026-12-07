@@ -49,7 +49,7 @@ class ScreenScreenshotTest {
     @Test
     fun picker() {
         start()
-        tap("Select Video")
+        tap("1:1 Crop tool")
         capture("picker")
     }
 
@@ -77,7 +77,7 @@ class ScreenScreenshotTest {
     @Test
     fun pickerFilter() {
         start()
-        tap("Select Video")
+        tap("1:1 Crop tool")
         composeRule.onNodeWithTag("filter_2").performClick()
         composeRule.waitForIdle()
         capture("picker_filter_downloads")
@@ -114,7 +114,7 @@ class ScreenScreenshotTest {
     @Test
     fun pickerSecondClip() {
         start()
-        tap("Select Video")
+        tap("1:1 Crop tool")
         tap("Clip 0:04")
         capture("picker_second_clip")
     }

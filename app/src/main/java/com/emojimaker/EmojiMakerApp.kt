@@ -1,5 +1,6 @@
 package com.emojimaker
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,14 @@ const val DESIGN_H = 1376
 fun EmojiMakerApp() {
     EmojiMakerTheme {
         val state = remember { AppState() }
+        val context = LocalContext.current
+
+        LaunchedEffect(state.openEditor) {
+            if (state.openEditor) {
+                state.openEditor = false
+                context.startActivity(Intent(context, com.emojimaker.editor.EditorActivity::class.java))
+            }
+        }
 
         BackHandler(enabled = state.screen != Screen.Trim) {
             state.go(Screen.Trim)

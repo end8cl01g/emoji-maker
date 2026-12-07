@@ -95,15 +95,8 @@ object GifQuantizer {
         return palette
     }
 
-    fun mapFrames(frames: List<IntArray>, palette: IntArray): List<ByteArray> {
-        val cache = HashMap<Int, ByteArray>(32768)
-        return frames.map { frame ->
-            cache.getOrPut(frame.size) { ByteArray(frame.size) }.let { out ->
-                for (i in frame.indices) out[i] = nearest(frame[i], palette)
-                out
-            }
-        }
-    }
+    fun mapFrames(frames: List<IntArray>, palette: IntArray): List<ByteArray> =
+        frames.map { mapFrame(it, palette) }
 
     fun mapFrame(frame: IntArray, palette: IntArray): ByteArray {
         val out = ByteArray(frame.size)
