@@ -114,6 +114,29 @@ class CutoutTest {
     }
 
     @Test
+    fun removesWhiteBackgroundAndBlackBarsTogether() {
+        val white = 0xFFFFFF
+        val frame = IntArray(size * size) { white }
+        for (y in 0 until 4) {
+            for (x in 0 until size) {
+                frame[y * size + x] = 0xFF000000.toInt()
+                frame[(size - 1 - y) * size + x] = 0xFF000000.toInt()
+            }
+        }
+        for (y in 12 until 20) {
+            for (x in 12 until 20) frame[y * size + x] = 0xFFC08040.toInt()
+        }
+        val out = Cutout.apply(
+            frame,
+            size,
+            Cutout.Config(white, tolerance = 24, outlinePx = 0, extraKeys = listOf(0x000000)),
+        )
+        assertEquals(0, out[0] ushr 24) // black bar gone
+        assertEquals(0, out[10 * size + 2] ushr 24) // white background gone
+        assertEquals(0xFFC08040.toInt() and 0xFFFFFF, out[16 * size + 16] and 0xFFFFFF)
+    }
+
+    @Test
     fun keepsEverythingWhenToleranceIsZeroAndColoursDiffer() {
         val out = Cutout.apply(
             frameWithSquare(),

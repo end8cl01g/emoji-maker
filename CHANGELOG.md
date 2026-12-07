@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2] — 2026-12-07
+
+### Added
+- **Also remove black bars**: a second key colour (near-black) runs through the
+  same border-connected mask, so a white/cream background *and* a letterbox or
+  picture frame are removed in one pass.
+
 ## [0.8.1] — 2026-12-07 (M2 fixes)
 
 ### Fixed

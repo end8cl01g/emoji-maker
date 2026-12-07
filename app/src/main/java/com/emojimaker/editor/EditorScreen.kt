@@ -104,6 +104,7 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
     var tolerance by remember { mutableStateOf(40) }
     var outline by remember { mutableStateOf(3) }
     var preset by remember { mutableStateOf(0) } // 0 = auto corners
+    var removeBlack by remember { mutableStateOf(false) }
     var previewBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var previewKey by remember { mutableStateOf<Int?>(null) }
     var previewRemoved by remember { mutableStateOf<Int?>(null) }
@@ -151,7 +152,7 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
         }
     }
 
-    LaunchedEffect(videoUri, startMs, cutoutEnabled, preset, tolerance, outline) {
+    LaunchedEffect(videoUri, startMs, cutoutEnabled, preset, tolerance, outline, removeBlack) {
         val uri = videoUri ?: return@LaunchedEffect
         val frame = withContext(Dispatchers.Default) {
             GifExporter.previewFrame(context, uri, startMs)
@@ -167,7 +168,12 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
             out = Cutout.apply(
                 frame,
                 GifExporter.SIZE,
-                Cutout.Config(key, tolerance, outline),
+                Cutout.Config(
+                    key,
+                    tolerance,
+                    outline,
+                    extraKeys = if (removeBlack) listOf(0x000000) else emptyList(),
+                ),
             )
             previewRemoved = out.count { (it ushr 24) == 0 } * 100 / (GifExporter.SIZE * GifExporter.SIZE)
         } else {
@@ -468,7 +474,17 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                             }
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Also remove black bars",
+                            color = Color(0xFFB5BAC1),
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = removeBlack, onCheckedChange = { removeBlack = it })
+                    }
+                    Spacer(Modifier.height(2.dp))
                     Text("Tolerance $tolerance", color = Color(0xFFB5BAC1), fontSize = 12.sp)
                     Slider(
                         value = tolerance / 120f,

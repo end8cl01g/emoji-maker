@@ -13,6 +13,7 @@ object Cutout {
         val keyColor: Int,
         val tolerance: Int, // 0..120 RGB distance
         val outlinePx: Int, // 0..12 white border thickness
+        val extraKeys: List<Int> = emptyList(),
     )
 
     /**
@@ -58,19 +59,10 @@ object Cutout {
     }
 
     fun apply(frame: IntArray, size: Int, config: Config): IntArray {
-        val kr = (config.keyColor shr 16) and 0xFF
-        val kg = (config.keyColor shr 8) and 0xFF
-        val kb = (config.keyColor and 0xFF)
         val keySq = config.tolerance * config.tolerance * 3
-        val localSq = (config.tolerance / 2).coerceIn(3, 24).let { it * it * 3 }
+        val extraTolerance = min(config.tolerance, 18)
+        val extraSq = extraTolerance * extraTolerance * 3
         val globalSq = 150 * 150 * 3
-
-        fun closeToKey(c: Int): Boolean {
-            val dr = ((c shr 16) and 0xFF) - kr
-            val dg = ((c shr 8) and 0xFF) - kg
-            val db = (c and 0xFF) - kb
-            return dr * dr + dg * dg + db * db <= keySq
-        }
 
         fun distanceSq(a: Int, b: Int): Int {
             val dr = ((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)
@@ -79,16 +71,28 @@ object Cutout {
             return dr * dr + dg * dg + db * db
         }
 
+        fun fitsKey(c: Int): Boolean {
+            if (distanceSq(c, config.keyColor) <= keySq) return true
+            for (extra in config.extraKeys) {
+                if (distanceSq(c, extra) <= extraSq) return true
+            }
+            return false
+        }
+
+        fun nearAnyKey(c: Int): Boolean {
+            if (distanceSq(c, config.keyColor) <= globalSq) return true
+            for (extra in config.extraKeys) {
+                if (distanceSq(c, extra) <= globalSq) return true
+            }
+            return false
+        }
+
         fun isLetterbox(c: Int): Boolean {
             val luma = (299 * ((c shr 16) and 0xFF) + 587 * ((c shr 8) and 0xFF) +
                 114 * (c and 0xFF)) / 1000
             return luma < 20
         }
 
-        // Region growing from the border: a pixel joins if it matches the key,
-        // is letterbox black, or is very close to an already accepted neighbour.
-        // The neighbour rule lets the mask follow gradients (cream -> peach)
-        // while the character outline stops it.
         val background = BooleanArray(size * size)
         val queue = IntArray(size * size)
         var head = 0
@@ -97,7 +101,7 @@ object Cutout {
         fun seed(index: Int) {
             if (background[index]) return
             val c = frame[index]
-            if (closeToKey(c) || isLetterbox(c)) {
+            if (fitsKey(c) || isLetterbox(c)) {
                 background[index] = true
                 queue[tail++] = index
             }
@@ -106,12 +110,9 @@ object Cutout {
         fun grow(index: Int, from: Int) {
             if (background[index]) return
             val c = frame[index]
-            val dr = ((c shr 16) and 0xFF) - kr
-            val dg = ((c shr 8) and 0xFF) - kg
-            val db = (c and 0xFF) - kb
-            val fromKey = dr * dr + dg * dg + db * db
-            if (fromKey > globalSq) return
-            if (closeToKey(c) || isLetterbox(c) || distanceSq(c, frame[from]) <= localSq) {
+            if (!nearAnyKey(c)) return
+            val localSq = (config.tolerance / 2).coerceIn(3, 24).let { it * it * 3 }
+            if (fitsKey(c) || isLetterbox(c) || distanceSq(c, frame[from]) <= localSq) {
                 background[index] = true
                 queue[tail++] = index
             }
