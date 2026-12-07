@@ -60,9 +60,10 @@ gh release create v0.1.0 dist/app-release.apk dist/sha256.txt \
 
 - `.github/workflows/ci.yml` — build + `verifyRoborazziDebug` on every push/PR,
   uploads the Roborazzi report.
-- `.github/workflows/release.yml` — on `v*` tags: verify, build the release
-  variant (unsigned without the local keystore), upload it as a workflow
-  artifact and a draft release for inspection.
+- `.github/workflows/release.yml` — on `v*` tags: verify the goldens, build the
+  release variant (unsigned, because the keystore never leaves the maintainer's
+  machine) and upload it plus a SHA-256 file as a workflow artifact. It does not
+  publish a release; `scripts/release.sh --publish` does that with the signed APK.
 - Third-party actions should be pinned to commit SHAs before the first public
   release (see AGENTS.md).
 
