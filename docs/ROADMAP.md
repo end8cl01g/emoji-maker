@@ -41,10 +41,15 @@ it can trim real video and produce a Discord-legal emoji.
 Total: **~7–11 weeks** for one experienced Android developer, down from ~12–16
 before the upload cut (no OAuth/bot/backend).
 
+## Spike status (spike/gif-128)
+
+The encoder risk is **retired**: a pure-Kotlin GIF89a writer + median-cut
+quantiser produces 128×128, 1.8 s loops at **192 KiB (12 fps / 64 colours)** and
+120 KiB (10/32) on real artwork. See `docs/SPIKE_GIF128.md`.
+
 ## Biggest risks
 
-1. **GIF encoder + 256 KiB** — no platform encoder exists; this is the piece to
-   prototype first.
+1. ~~**GIF encoder + 256 KiB**~~ — prototyped, under budget with margin.
 2. **Background removal quality** — chroma key only works on flat backgrounds;
    ML on video is expensive and needs a model that runs per frame.
 3. **Device codecs** — 4K/HDR/HEVC inputs and low-end GPUs vary wildly.
