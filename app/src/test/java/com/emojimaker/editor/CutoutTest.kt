@@ -174,6 +174,32 @@ class CutoutTest {
     }
 
     @Test
+    fun keysOutGreenScreenShadowsAtTheSameTolerance() {
+        // same chroma as #00B140, luma down to 45% (shadow)
+        val frame = IntArray(size * size)
+        for (y in 0 until size) {
+            val factor = 1.0 - 0.55 * (y.toDouble() / (size - 1))
+            val r = (0 * factor).toInt()
+            val g = (177 * factor).toInt()
+            val b = (64 * factor).toInt()
+            for (x in 0 until size) {
+                frame[y * size + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+        for (y in 10 until 22) {
+            for (x in 10 until 22) frame[y * size + x] = 0xFFC08040.toInt()
+        }
+        val out = Cutout.apply(
+            frame,
+            size,
+            Cutout.Config(0x00B140, tolerance = 40, outlinePx = 0, edgeShrinkPx = 0),
+        )
+        assertEquals(0, out[0] ushr 24) // bright green
+        assertEquals(0, out[(size - 1) * size + 5] ushr 24) // shadowed green
+        assertEquals(0xFFC08040.toInt() and 0xFFFFFF, out[16 * size + 16] and 0xFFFFFF)
+    }
+
+    @Test
     fun keepsEverythingWhenToleranceIsZeroAndColoursDiffer() {
         val out = Cutout.apply(
             frameWithSquare(),

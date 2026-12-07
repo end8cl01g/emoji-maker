@@ -60,11 +60,26 @@ object Cutout {
         return ((acc[0] / n).toInt() shl 16) or ((acc[1] / n).toInt() shl 8) or (acc[2] / n).toInt()
     }
 
+    private fun toYcbcr(color: Int): IntArray {
+        val r = (color shr 16) and 0xFF
+        val g = (color shr 8) and 0xFF
+        val b = color and 0xFF
+        val y = (299 * r + 587 * g + 114 * b) / 1000
+        val cb = 128 + (-169 * r - 331 * g + 500 * b) / 1000
+        val cr = 128 + (500 * r - 419 * g - 81 * b) / 1000
+        return intArrayOf(y, cb, cr)
+    }
+
     fun apply(frame: IntArray, size: Int, config: Config): IntArray {
-        val keySq = config.tolerance * config.tolerance * 3
-        val extraTolerance = min(config.tolerance, 18)
-        val extraSq = extraTolerance * extraTolerance * 3
-        val globalSq = 150 * 150 * 3
+        val keyYcc = toYcbcr(config.keyColor)
+        val chromaRadius = kotlin.math.sqrt(
+            ((keyYcc[1] - 128) * (keyYcc[1] - 128) + (keyYcc[2] - 128) * (keyYcc[2] - 128)).toDouble(),
+        )
+        // Saturated keys (green/blue screens) are matched on chroma only, so
+        // shadows and gradients on the screen still key out. Near-grey keys
+        // (white/black) have no chroma signature, so they fall back to RGB.
+        val useChroma = chromaRadius > 24
+        val extras = config.extraKeys.map { it to toYcbcr(it) }
 
         fun distanceSq(a: Int, b: Int): Int {
             val dr = ((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)
@@ -73,18 +88,33 @@ object Cutout {
             return dr * dr + dg * dg + db * db
         }
 
+        fun metricSq(a: Int, b: Int, bYcc: IntArray, chroma: Boolean): Int {
+            if (!chroma) return distanceSq(a, b)
+            val ycc = toYcbcr(a)
+            val dCb = ycc[1] - bYcc[1]
+            val dCr = ycc[2] - bYcc[2]
+            val dY = ycc[0] - bYcc[0]
+            // Chroma dominates; a small luma term stops white from matching grey.
+            return dCb * dCb + dCr * dCr + (dY * dY) / 8
+        }
+
+        val keySq = config.tolerance * config.tolerance * 3
+        val extraTolerance = min(config.tolerance, 18)
+        val extraSq = extraTolerance * extraTolerance * 3
+        val globalSq = 150 * 150 * 3
+
         fun fitsKey(c: Int): Boolean {
-            if (distanceSq(c, config.keyColor) <= keySq) return true
-            for (extra in config.extraKeys) {
-                if (distanceSq(c, extra) <= extraSq) return true
+            if (metricSq(c, config.keyColor, keyYcc, useChroma) <= keySq) return true
+            for ((extra, ycc) in extras) {
+                if (metricSq(c, extra, ycc, useChroma) <= extraSq) return true
             }
             return false
         }
 
         fun nearAnyKey(c: Int): Boolean {
-            if (distanceSq(c, config.keyColor) <= globalSq) return true
-            for (extra in config.extraKeys) {
-                if (distanceSq(c, extra) <= globalSq) return true
+            if (metricSq(c, config.keyColor, keyYcc, useChroma) <= globalSq) return true
+            for ((extra, ycc) in extras) {
+                if (metricSq(c, extra, ycc, useChroma) <= globalSq) return true
             }
             return false
         }
@@ -113,8 +143,11 @@ object Cutout {
             if (background[index]) return
             val c = frame[index]
             if (!nearAnyKey(c)) return
-            val localSq = (config.tolerance / 2).coerceIn(3, 24).let { it * it * 3 }
-            if (fitsKey(c) || isLetterbox(c) || distanceSq(c, frame[from]) <= localSq) {
+            val localTolerance = (config.tolerance / 2).coerceIn(3, 24)
+            val localSq = localTolerance * localTolerance * 3
+            if (fitsKey(c) || isLetterbox(c) ||
+                metricSq(c, frame[from], toYcbcr(frame[from]), useChroma) <= localSq
+            ) {
                 background[index] = true
                 queue[tail++] = index
             }
@@ -142,9 +175,6 @@ object Cutout {
         if (config.minPiecePercent > 0) {
             dropSmallPieces(foreground, size, config.minPiecePercent)
         }
-        // Chroma keying always leaves a one-pixel fringe of background colour on
-        // the matte edge. Shrinking the matte by a pixel removes it; the white
-        // outline is then drawn from the shrunk mask, so the edge stays clean.
         repeat(config.edgeShrinkPx.coerceIn(0, 3)) {
             erodeInPlace(foreground, size)
         }

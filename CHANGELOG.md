@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.5] — 2026-12-07
+
+### Changed
+- Key matching uses **CbCr chroma distance** (BT.601) for saturated keys such as
+  green/blue screens: screen shadows and gradients key out at the same
+  tolerance, without leaving dark-green fringes. Near-grey keys (white/black)
+  automatically fall back to RGB distance, because they have no chroma.
+
 ## [0.8.4] — 2026-12-07
 
 ### Fixed
