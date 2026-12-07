@@ -1,5 +1,6 @@
 package com.emojimaker
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,5 +22,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             EmojiMakerApp()
         }
+        openSharedVideo(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openSharedVideo(intent)
+    }
+
+    /** Opening a video with EmojiMaker jumps straight into the real editor. */
+    private fun openSharedVideo(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        startActivity(
+            Intent(this, com.emojimaker.editor.EditorActivity::class.java)
+                .setData(uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+        )
     }
 }

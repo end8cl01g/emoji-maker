@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] — 2026-12-07 (M1)
+
+### Added
+- Real editing flow (`EditorActivity`): pick a video, preview it, choose a clip
+  with a range slider, export a 128×128 GIF, save to the gallery or share it.
+- Frame sampling with `MediaMetadataRetriever`, centre-crop to 1:1, pure-Kotlin
+  GIF encoder, and a size ladder that drops fps/colours until the file fits
+  256 KiB.
+- The app also accepts `VIEW` intents for `video/*`, so a video can be opened
+  with EmojiMaker.
+
+### Fixed
+- `GifQuantizer.mapFrames` cached the output buffer by frame size, so every
+  frame ended up identical (the GIF looked static). Each frame now gets its own
+  buffer; exports on device animate.
+
 ## [0.6.0] — 2026-12-07
 
 ### Changed

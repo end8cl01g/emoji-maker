@@ -28,6 +28,7 @@ class AppState {
     var settingsOpen by mutableStateOf(false)
     var lightChat by mutableStateOf(false)
     var status by mutableStateOf<String?>(null)
+    var openEditor by mutableStateOf(false)
 
     // live control state (overlaid on the static screens)
     var filter by mutableStateOf(0)
@@ -69,7 +70,7 @@ fun Screen.hotspots(state: AppState): List<Hotspot> = when (this) {
         Hotspot(391, 1088, 165, 66, "Speed tool") { state.go(Screen.Clips) },
         Hotspot(571, 1088, 197, 66, "BG Remove tool") { state.go(Screen.Background) },
         Hotspot(68, 896, 44, 44, "Play") { state.status = "Playing 00:01.8s loop" },
-        Hotspot(31, 1200, 324, 97, "Select Video") { state.go(Screen.Picker) },
+        Hotspot(31, 1200, 324, 97, "Select Video") { state.openEditor = true },
         Hotspot(403, 1200, 333, 97, "Convert GIF") { state.go(Screen.Size) },
     )
 
