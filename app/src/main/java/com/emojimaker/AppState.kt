@@ -103,9 +103,9 @@ fun Screen.hotspots(state: AppState): List<Hotspot> = when (this) {
         Hotspot(62, 948, 216, 62, "12 FPS") { state.status = "Frame rate: 12 FPS" },
         Hotspot(280, 948, 208, 62, "15 FPS") { state.status = "Frame rate: 15 FPS" },
         Hotspot(488, 948, 222, 62, "24 FPS") { state.status = "Frame rate: 24 FPS" },
-        Hotspot(62, 1075, 648, 70, "Target Server") { state.status = "Gaming Guild Server" },
-        Hotspot(31, 1200, 324, 97, "Save to Device") { state.status = "Saved 128x128 GIF (demo)" },
-        Hotspot(403, 1200, 333, 97, "Upload to Server") { state.go(Screen.Chat) },
+        Hotspot(62, 1075, 648, 70, "File name") { state.status = "kaito_ggwp.gif" },
+        Hotspot(31, 1200, 324, 97, "Preview in Chat") { state.go(Screen.Chat) },
+        Hotspot(403, 1200, 333, 97, "Save & Share") { state.status = "Saved kaito_ggwp.gif · share sheet (demo)" },
     )
 
     Screen.Clips -> listOf(

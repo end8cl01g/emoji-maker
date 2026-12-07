@@ -105,7 +105,7 @@ class ScreenScreenshotTest {
     fun chatToggleOn() {
         start()
         tap("Convert GIF")
-        tap("Upload to Server")
+        tap("Preview in Chat")
         composeRule.onNodeWithTag("chat_switch").performClick()
         composeRule.waitForIdle()
         capture("chat_toggle_on")
@@ -123,7 +123,7 @@ class ScreenScreenshotTest {
     fun chatPingPong() {
         start()
         tap("Convert GIF")
-        tap("Upload to Server")
+        tap("Preview in Chat")
         tap("Ping-Pong")
         capture("chat_pingpong")
     }
@@ -132,7 +132,7 @@ class ScreenScreenshotTest {
     fun chat() {
         start()
         tap("Convert GIF")
-        tap("Upload to Server")
+        tap("Preview in Chat")
         capture("chat")
     }
 }

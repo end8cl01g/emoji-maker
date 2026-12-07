@@ -209,25 +209,6 @@ private fun BoxScope.SizeOverlay(state: AppState) {
         }
     }
 
-    // target server label cycles
-    val servers = listOf("Gaming Guild Server", "Meme Lords", "Art Corner")
-    Cover(126, 1086, 520, 48)
-    Box(
-        Modifier
-            .offset(126.dp, 1086.dp)
-            .size(520.dp, 48.dp)
-            .testTag("server_cycle")
-            .clickable { state.server = (state.server + 1) % servers.size },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            servers[state.server],
-            color = Color.White,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
-    }
 }
 
 // -------------------------------------------------------------------- clips

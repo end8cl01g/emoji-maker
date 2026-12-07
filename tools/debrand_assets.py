@@ -110,6 +110,45 @@ def local_color(img: Image.Image, box, shrink=4) -> tuple[int, int, int]:
     return tuple(int(v) for v in np.median(border, axis=0))
 
 
+def patch_size_scope(img: Image.Image) -> None:
+    """No direct Discord upload: the size screen saves/shares instead.
+
+    Both the file row and the primary button are redrawn from scratch so no
+    baked label can peek through.
+    """
+    card = local_color(img, (40, 1040, 60, 1100))
+    d = ImageDraw.Draw(img)
+
+    # label
+    d.rectangle((54, 1026, 260, 1066), fill=card)
+    small = ImageFont.truetype(str(FONT_SEMIBOLD), 27)
+    d.text((62, 1034), "File name", font=small, fill=(181, 186, 193))
+
+    # row: background + border + filename + chevron (no avatar)
+    d.rectangle((54, 1070, 716, 1155), fill=card)
+    d.rounded_rectangle((62, 1075, 710, 1145), radius=12, outline=(78, 80, 88), width=2)
+    value = ImageFont.truetype(str(FONT_SEMIBOLD), 28)
+    d.text((140, 1110), "kaito_ggwp.gif", font=value, fill=(242, 243, 245), anchor="lm")
+    d.polygon([(660, 1106), (676, 1106), (668, 1116)], fill=(181, 186, 193))
+
+    # primary button: redraw the pill, keep a cloud glyph
+    d.rounded_rectangle((403, 1200, 736, 1297), radius=48, fill=(88, 101, 242))
+    cx, cy = 470, 1248
+    white = (255, 255, 255)
+    d.rounded_rectangle((cx - 14, cy + 1, cx + 14, cy + 13), radius=6, fill=white)
+    d.ellipse((cx - 15, cy - 7, cx - 1, cy + 7), fill=white)
+    d.ellipse((cx - 1, cy - 10, cx + 13, cy + 6), fill=white)
+    d.polygon([(cx, cy - 15), (cx + 7, cy - 7), (cx - 7, cy - 7)], fill=(88, 101, 242))
+    d.rectangle((cx - 2, cy - 9, cx + 2, cy + 2), fill=(88, 101, 242))
+
+    body = ImageFont.truetype(str(FONT_SEMIBOLD), 28)
+    d.text((612, 1248), "Save & Share", font=body, fill=white, anchor="mm")
+
+    # secondary button label
+    d.rectangle((115, 1224, 340, 1276), fill=(52, 58, 72))
+    d.text((237, 1250), "Preview in Chat", font=body, fill=white, anchor="mm")
+
+
 def strip_picker_selection(img: Image.Image) -> None:
     """Remove the baked selected ring + badge from the first clip cell.
 
@@ -325,8 +364,7 @@ def main() -> None:
             strip_picker_selection(img)
         elif name == "screen_size.jpg":
             patch_size_title(img)
-            patch_upload_button(img)
-            patch_server_icon(img)
+            patch_size_scope(img)
 
         img = shift_accent(img)
         img.save(out / name, quality=100, subsampling=0)

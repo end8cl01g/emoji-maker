@@ -148,5 +148,6 @@ docs/RELEASE.md                                     簽名／secrets／release �
 2. Code **MIT**；設計圖素材 **All rights reserved**（見 `NOTICE`）。
 3. **本地 keystore** 簽名（唔入 CI secrets，除非另有決定）。
 4. CI：PR/push **build + verify**；tag 只做 verify＋unsigned artifact，正式簽名由 `scripts/release.sh` 本地做。
+5. **冇 Discord 直傳**：成品只「儲存／分享」，由用家自己上傳；唔需要 OAuth／bot／後端。
 
 更改以上任何一項，先更新本節再改 code。

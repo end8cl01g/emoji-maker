@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] — 2026-12-07
+
+### Changed
+- Product scope: **no direct Discord upload**. The size screen now shows a file
+  name and the primary action is "Save & Share"; "Save to Device" became
+  "Preview in Chat" so the 32 px preview is still reachable.
+- The baked server row and avatar were replaced in the size artwork.
+
 ## [0.5.0] — 2026-12-07
 
 ### Added

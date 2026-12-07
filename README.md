@@ -18,7 +18,7 @@
 | Trim | 1:1 取景、黃色修剪軸、工具 chip、Select Video / Convert GIF |
 | Clip picker | 來源 filter、4 格縮圖、選中藍框＋勾 |
 | Background & Border | 色度鍵／白邊滑桿、10 色票、Pick Color / Apply Cutout |
-| Size optimizer | 218/256 KB 進度、12/15/24 FPS、伺服器選單、Save / Upload |
+| Size optimizer | 218/256 KB 進度、12/15/24 FPS、檔名、Preview in Chat / Save & Share |
 | Trimmed Clips | 3×2 六個表情、速度滑桿、抽幀開關、Export |
 | Chat preview | 32px 聊天室預覽、Dark/Light、Ping-Pong / Normal Loop |
 
