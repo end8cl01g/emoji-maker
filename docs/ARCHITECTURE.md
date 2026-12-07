@@ -136,7 +136,16 @@ Rules (also in AGENTS.md):
 - `tools/compare_goldens.py` reports SSIM/MAE against the shipped images;
   `--originals` reports the de-branding delta against the raw mockups.
 
-## 7. Release and CI
+## 7. Web demo (GitHub Pages)
+
+`tools/build_pages.py` parses the `Hotspot(...)` literals in `AppState.kt` and
+emits `docs/data.js`, so the browser demo cannot drift from the APK's hit boxes.
+`docs/index.html` + `demo.css` + `demo.js` render the shipped screens with
+percentage-positioned buttons, hash routing (`#picker`), back/forward and a
+toast for non-navigation actions. `tools/check_pages.mjs` validates every action
+target and coordinate without a browser. Pages serves the `docs/` folder.
+
+## 8. Release and CI
 
 - The APK is signed with a **local** keystore (`release.keystore` +
   `keystore.properties`, both gitignored). The certificate SHA-256 is recorded in
@@ -147,7 +156,7 @@ Rules (also in AGENTS.md):
   workflow verifies and uploads an **unsigned** APK as an artifact only — CI never
   holds the signing key.
 
-## 8. Known limits
+## 9. Known limits
 
 - Static images: toggles/sliders do not repaint; text cannot be selected,
   translated or enlarged.
@@ -156,7 +165,7 @@ Rules (also in AGENTS.md):
   was considered and dropped to avoid shipping two golden sets and two asset trees.
 - No real media processing, storage, network or analytics (by design).
 
-## 9. Extending
+## 10. Extending
 
 | Task | Where |
 |---|---|
@@ -166,7 +175,7 @@ Rules (also in AGENTS.md):
 | Add a screen | `Screen` enum + image + `hotspots()` + a golden test |
 | Change release policy | `AGENTS.md` §8 (decision log) first, then code |
 
-## 10. Decision log
+## 11. Decision log
 
 | Date | Decision |
 |---|---|

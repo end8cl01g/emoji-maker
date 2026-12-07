@@ -92,7 +92,7 @@ fun Screen.hotspots(state: AppState): List<Hotspot> = when (this) {
         Hotspot(488, 948, 222, 62, "24 FPS") { state.status = "Frame rate: 24 FPS" },
         Hotspot(62, 1075, 648, 70, "Target Server") { state.status = "Gaming Guild Server" },
         Hotspot(31, 1200, 324, 97, "Save to Device") { state.status = "Saved 128x128 GIF (demo)" },
-        Hotspot(403, 1200, 333, 97, "Upload to Discord") { state.go(Screen.Chat) },
+        Hotspot(403, 1200, 333, 97, "Upload to Server") { state.go(Screen.Chat) },
     )
 
     Screen.Clips -> listOf(

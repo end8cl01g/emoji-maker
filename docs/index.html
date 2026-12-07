@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EmojiMaker — UI prototype demo</title>
+  <meta name="description" content="Interactive 1:1 demo of the EmojiMaker UI prototype. Static screens with tap targets; no media processing.">
+  <link rel="stylesheet" href="demo.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238B5CF6'/%3E%3Ccircle cx='24' cy='28' r='4' fill='white'/%3E%3Ccircle cx='40' cy='28' r='4' fill='white'/%3E%3Cpath d='M22 40q10 9 20 0' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <h1>EmojiMaker <span class="tag">UI prototype</span></h1>
+        <p class="sub">Six static screens with real tap targets — no video is processed.</p>
+      </div>
+      <nav class="links">
+        <a href="https://github.com/end8cl01g/emoji-maker">GitHub</a>
+        <a href="https://github.com/end8cl01g/emoji-maker/releases/latest">APK</a>
+      </nav>
+    </header>
+
+    <section class="toolbar" aria-label="Demo controls">
+      <label class="screen-picker">
+        <span>Screen</span>
+        <select id="screen-select">
+          <option value="trim">Trim</option>
+          <option value="picker">Clip picker</option>
+          <option value="background">Background &amp; Border</option>
+          <option value="size">Size optimizer</option>
+          <option value="clips">Trimmed Clips</option>
+          <option value="chat">Chat preview</option>
+        </select>
+      </label>
+      <button id="back" class="ghost" type="button">Back</button>
+      <button id="reset" class="ghost" type="button">Reset</button>
+    </section>
+
+    <div class="phone">
+      <div class="stage" id="stage">
+        <img id="screen" alt="" width="768" height="1376">
+        <div id="hotspots"></div>
+      </div>
+    </div>
+
+    <p class="hint">Tap the buttons in the mockup. Non-navigation controls show a toast, exactly like the APK.</p>
+
+    <footer class="foot">
+      <p>Static prototype · not affiliated with Discord Inc. · <a href="https://github.com/end8cl01g/emoji-maker/blob/main/NOTICE">assets</a> all rights reserved, code MIT.</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="settings" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <p>This demo mirrors the APK: every screen is a design image with transparent hit areas.
+         No video is decoded, cut, compressed or uploaded.</p>
+      <button id="settings-close" class="primary" type="button">Done</button>
+    </div>
+  </div>
+
+  <noscript><p class="noscript">This demo needs JavaScript to render the tap targets.</p></noscript>
+
+  <script src="data.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>
