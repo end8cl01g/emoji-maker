@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.3] — 2026-12-07
+
+### Added
+- **Remove small pieces** switch: detached islands smaller than 1% of the frame
+  are dropped from the cutout, so stray hands/artefacts at the edge disappear.
+
 ## [0.8.2] — 2026-12-07
 
 ### Added

@@ -137,6 +137,25 @@ class CutoutTest {
     }
 
     @Test
+    fun dropsDetachedSmallPieces() {
+        val frame = frameWithSquare()
+        // a 2x2 detached blob at the far corner
+        for (y in 1 until 3) {
+            for (x in 1 until 3) frame[y * size + x] = 0xFF00FFFF.toInt()
+        }
+        val without = Cutout.apply(frame, size, Cutout.Config(green, 10, 0))
+        assertEquals(0xFF, without[1 * size + 1] ushr 24)
+
+        val cleaned = Cutout.apply(
+            frame,
+            size,
+            Cutout.Config(green, 10, 0, minPiecePercent = 2),
+        )
+        assertEquals(0, cleaned[1 * size + 1] ushr 24) // small piece dropped
+        assertEquals(0xFF, cleaned[16 * size + 16] ushr 24) // subject kept
+    }
+
+    @Test
     fun keepsEverythingWhenToleranceIsZeroAndColoursDiffer() {
         val out = Cutout.apply(
             frameWithSquare(),

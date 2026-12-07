@@ -14,6 +14,7 @@ object Cutout {
         val tolerance: Int, // 0..120 RGB distance
         val outlinePx: Int, // 0..12 white border thickness
         val extraKeys: List<Int> = emptyList(),
+        val minPiecePercent: Int = 0, // drop detached pieces smaller than this %
     )
 
     /**
@@ -137,6 +138,9 @@ object Cutout {
         }
 
         val foreground = BooleanArray(size * size) { !background[it] }
+        if (config.minPiecePercent > 0) {
+            dropSmallPieces(foreground, size, config.minPiecePercent)
+        }
         var outline = foreground
         repeat(config.outlinePx.coerceIn(0, 12)) {
             outline = dilate(outline, size)
@@ -151,6 +155,46 @@ object Cutout {
             }
         }
         return out
+    }
+
+    private fun dropSmallPieces(foreground: BooleanArray, size: Int, percent: Int) {
+        val minArea = (size * size * percent / 100).coerceAtLeast(1)
+        val visited = BooleanArray(size * size)
+        val queue = IntArray(size * size)
+        for (start in foreground.indices) {
+            if (!foreground[start] || visited[start]) continue
+            var head = 0
+            var tail = 0
+            queue[tail++] = start
+            visited[start] = true
+            val component = ArrayList<Int>(256)
+            while (head < tail) {
+                val index = queue[head++]
+                component.add(index)
+                val x = index % size
+                val y = index / size
+                if (x > 0) enqueue(index - 1, foreground, visited, queue, tail).let { tail = it }
+                if (x < size - 1) enqueue(index + 1, foreground, visited, queue, tail).let { tail = it }
+                if (y > 0) enqueue(index - size, foreground, visited, queue, tail).let { tail = it }
+                if (y < size - 1) enqueue(index + size, foreground, visited, queue, tail).let { tail = it }
+            }
+            if (component.size < minArea) {
+                for (index in component) foreground[index] = false
+            }
+        }
+    }
+
+    private fun enqueue(
+        index: Int,
+        foreground: BooleanArray,
+        visited: BooleanArray,
+        queue: IntArray,
+        tail: Int,
+    ): Int {
+        if (!foreground[index] || visited[index]) return tail
+        visited[index] = true
+        queue[tail] = index
+        return tail + 1
     }
 
     private fun dilate(mask: BooleanArray, size: Int): BooleanArray {

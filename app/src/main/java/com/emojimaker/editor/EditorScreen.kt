@@ -105,6 +105,7 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
     var outline by remember { mutableStateOf(3) }
     var preset by remember { mutableStateOf(0) } // 0 = auto corners
     var removeBlack by remember { mutableStateOf(false) }
+    var removePieces by remember { mutableStateOf(false) }
     var previewBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var previewKey by remember { mutableStateOf<Int?>(null) }
     var previewRemoved by remember { mutableStateOf<Int?>(null) }
@@ -152,7 +153,9 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
         }
     }
 
-    LaunchedEffect(videoUri, startMs, cutoutEnabled, preset, tolerance, outline, removeBlack) {
+    LaunchedEffect(
+        videoUri, startMs, cutoutEnabled, preset, tolerance, outline, removeBlack, removePieces,
+    ) {
         val uri = videoUri ?: return@LaunchedEffect
         val frame = withContext(Dispatchers.Default) {
             GifExporter.previewFrame(context, uri, startMs)
@@ -173,6 +176,7 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                     tolerance,
                     outline,
                     extraKeys = if (removeBlack) listOf(0x000000) else emptyList(),
+                    minPiecePercent = if (removePieces) 1 else 0,
                 ),
             )
             previewRemoved = out.count { (it ushr 24) == 0 } * 100 / (GifExporter.SIZE * GifExporter.SIZE)
@@ -483,6 +487,16 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                             modifier = Modifier.weight(1f),
                         )
                         Switch(checked = removeBlack, onCheckedChange = { removeBlack = it })
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Remove small pieces",
+                            color = Color(0xFFB5BAC1),
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = removePieces, onCheckedChange = { removePieces = it })
                     }
                     Spacer(Modifier.height(2.dp))
                     Text("Tolerance $tolerance", color = Color(0xFFB5BAC1), fontSize = 12.sp)
