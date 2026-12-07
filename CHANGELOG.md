@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] — 2026-12-07 (M2 fixes)
+
+### Fixed
+- Cutout only removes background **connected to the image border**, so
+  same-coloured parts inside the subject (hair, shirt) stay opaque.
+- Key detection samples the **left/right bands only** and takes the dominant
+  colour cluster, so letterbox bars no longer drag the key to a grey.
+- Letterbox black is treated as background.
+
+### Added
+- **Live cutout preview** in the editor (checkerboard + `key #…` +
+  `Background removed X%`) that updates with the sliders — no export needed.
+- Text labels on all presets (Auto / Green / Blue / White / Black) and a warning
+  when almost nothing was removed.
+
 ## [0.8.0] — 2026-12-07 (M2)
 
 ### Added

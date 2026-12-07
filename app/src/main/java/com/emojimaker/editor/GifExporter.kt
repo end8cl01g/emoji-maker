@@ -33,6 +33,8 @@ data class ExportResult(
     val elapsedMs: Long,
     val samplingMs: Long,
     val transparent: Boolean,
+    val keyColor: Int? = null,
+    val removedPercent: Int? = null,
 )
 
 /**
@@ -101,10 +103,15 @@ object GifExporter {
             sampleWithRetriever(context, uri, startMs, endMs, onProgress)
         }
         coroutineContext.ensureActive()
+        var usedKey: Int? = null
+        var removedPercent: Int? = null
         if (cutout != null) {
             val key = if (cutout.keyColor == 0) Cutout.detectKey(frames.first(), SIZE) else cutout.keyColor
+            usedKey = key
             val config = cutout.copy(keyColor = key)
             frames = frames.map { Cutout.apply(it, SIZE, config) }
+            val transparentPixels = frames.first().count { (it ushr 24) == 0 }
+            removedPercent = transparentPixels * 100 / (SIZE * SIZE)
         }
         val sampledMs = System.currentTimeMillis() - started
         if (frames.isEmpty()) error("No frames could be decoded")
@@ -133,6 +140,8 @@ object GifExporter {
                     System.currentTimeMillis() - started,
                     sampledMs,
                     cutout != null,
+                    usedKey,
+                    removedPercent,
                 )
                 if (best == null || bytes.size < best.bytes) {
                     best = result
@@ -144,6 +153,26 @@ object GifExporter {
             }
         }
         best ?: error("export produced no GIF")
+    }
+
+    /** One frame at [timeMs], centre-cropped and scaled to 128x128 ARGB. */
+    fun previewFrame(context: Context, uri: Uri, timeMs: Long): IntArray? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            val bitmap = retriever.getFrameAtTime(timeMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
+                ?: return null
+            val pixels = toSquare(bitmap)
+            bitmap.recycle()
+            pixels
+        } catch (failure: Throwable) {
+            null
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun sampleWithRetriever(

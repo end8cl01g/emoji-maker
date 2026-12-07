@@ -13,8 +13,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -47,10 +51,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as GeomSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +82,7 @@ import kotlin.math.roundToLong
  * M1 editor: pick a video, choose a clip, export a 128x128 GIF under 256 KiB,
  * then save/share it. The visual language follows the design mockups.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
     val context = LocalContext.current
@@ -94,6 +104,9 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
     var tolerance by remember { mutableStateOf(40) }
     var outline by remember { mutableStateOf(3) }
     var preset by remember { mutableStateOf(0) } // 0 = auto corners
+    var previewBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+    var previewKey by remember { mutableStateOf<Int?>(null) }
+    var previewRemoved by remember { mutableStateOf<Int?>(null) }
     val presets = listOf(
         0 to ("Auto" to 0x888888),
         1 to ("Green" to 0x00B140),
@@ -136,6 +149,34 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                 endMs = loaded.durationMs.coerceAtMost(3000)
             }
         }
+    }
+
+    LaunchedEffect(videoUri, startMs, cutoutEnabled, preset, tolerance, outline) {
+        val uri = videoUri ?: return@LaunchedEffect
+        val frame = withContext(Dispatchers.Default) {
+            GifExporter.previewFrame(context, uri, startMs)
+        } ?: return@LaunchedEffect
+        var out = frame
+        if (cutoutEnabled) {
+            val key = if (presets[preset].second.second == 0) {
+                Cutout.detectKey(frame, GifExporter.SIZE)
+            } else {
+                presets[preset].second.second
+            }
+            previewKey = key
+            out = Cutout.apply(
+                frame,
+                GifExporter.SIZE,
+                Cutout.Config(key, tolerance, outline),
+            )
+            previewRemoved = out.count { (it ushr 24) == 0 } * 100 / (GifExporter.SIZE * GifExporter.SIZE)
+        } else {
+            previewKey = null
+            previewRemoved = null
+        }
+        previewBitmap = android.graphics.Bitmap
+            .createBitmap(out, GifExporter.SIZE, GifExporter.SIZE, android.graphics.Bitmap.Config.ARGB_8888)
+            .asImageBitmap()
     }
 
     DisposableEffect(Unit) {
@@ -353,7 +394,7 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                     Column(Modifier.weight(1f)) {
                         Text("Remove background", color = EM.TextPrimary, fontSize = 15.sp)
                         Text(
-                            "Chroma key + white sticker outline",
+                            "Chroma key + white sticker outline · applied on export",
                             color = Color(0xFF949BA4),
                             fontSize = 11.sp,
                         )
@@ -362,29 +403,67 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
                 }
                 if (cutoutEnabled) {
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CheckerBox(previewBitmap, Modifier.size(110.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                if (previewRemoved == null) "Preview" else "Background removed ${previewRemoved}%",
+                                color = EM.TextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            previewKey?.let { key ->
+                                Text(
+                                    "key #%06X".format(key),
+                                    color = Color(0xFF949BA4),
+                                    fontSize = 11.sp,
+                                )
+                            }
+                            Text(
+                                if ((previewRemoved ?: 0) < 10) {
+                                    "Little removed — try White/Black or raise tolerance"
+                                } else {
+                                    "Preview applies on export"
+                                },
+                                color = if ((previewRemoved ?: 0) < 10) Color(0xFFFFB74D) else Color(0xFF949BA4),
+                                fontSize = 11.sp,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         presets.forEach { (index, value) ->
                             val (label, color) = value
-                            Box(
-                                Modifier
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF000000.toInt() or color))
-                                    .then(
-                                        if (preset == index) {
-                                            Modifier.border(2.dp, Color.White, CircleShape)
-                                        } else {
-                                            Modifier
-                                        },
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        if (preset == index) Color(0xFF3A3D45) else Color.Transparent,
                                     )
-                                    .clickable { preset = index },
-                            )
-                            if (index == 0) {
+                                    .border(
+                                        if (preset == index) 1.dp else 0.dp,
+                                        if (preset == index) Color(0xFF8B5CF6) else Color.Transparent,
+                                        RoundedCornerShape(20.dp),
+                                    )
+                                    .clickable { preset = index }
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF000000.toInt() or color)),
+                                )
+                                Spacer(Modifier.width(5.dp))
                                 Text(
-                                    "Auto",
-                                    color = Color(0xFFB5BAC1),
+                                    label,
+                                    color = if (preset == index) Color.White else Color(0xFFB5BAC1),
                                     fontSize = 11.sp,
-                                    modifier = Modifier.align(Alignment.CenterVertically),
                                 )
                             }
                         }
@@ -408,20 +487,85 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
             Spacer(Modifier.height(12.dp))
             Card(colors = CardDefaults.cardColors(containerColor = EM.Surface)) {
                 Column(Modifier.padding(14.dp)) {
-                    Text(
-                        "${exported.bytes / 1024} KB · 128×128 · ${exported.fps} fps" +
-                            " · ${exported.frames} frames" +
-                            if (exported.transparent) " · transparent" else "",
-                        color = EM.TextPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        "sample ${"%.1f".format(exported.samplingMs / 1000f)} s" +
-                            " · total ${"%.1f".format(exported.elapsedMs / 1000f)} s",
-                        color = Color(0xFF949BA4),
-                        fontSize = 12.sp,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val bitmap = remember(exported.file) {
+                            android.graphics.BitmapFactory.decodeFile(exported.file.absolutePath)?.asImageBitmap()
+                        }
+                        Box(
+                            Modifier
+                                .size(96.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                        ) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val tile = size.width / 8f
+                                var row = 0
+                                var y = 0f
+                                while (y < size.height) {
+                                    var col = 0
+                                    var x = 0f
+                                    while (x < size.width) {
+                                        drawRect(
+                                            if ((row + col) % 2 == 0) Color(0xFF3F4247) else Color(0xFF2B2D31),
+                                            Offset(x, y),
+                                            GeomSize(tile, tile),
+                                        )
+                                        x += tile
+                                        col++
+                                    }
+                                    y += tile
+                                    row++
+                                }
+                            }
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap,
+                                    contentDescription = "Exported GIF preview",
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                "${exported.bytes / 1024} KB · 128×128 · ${exported.fps} fps" +
+                                    " · ${exported.frames} frames" +
+                                    if (exported.transparent) " · transparent" else "",
+                                color = EM.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                "sample ${"%.1f".format(exported.samplingMs / 1000f)} s" +
+                                    " · total ${"%.1f".format(exported.elapsedMs / 1000f)} s",
+                                color = Color(0xFF949BA4),
+                                fontSize = 12.sp,
+                            )
+                            exported.keyColor?.let { key ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        Modifier
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF000000.toInt() or key)),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        "key #%06X".format(key),
+                                        color = Color(0xFF949BA4),
+                                        fontSize = 11.sp,
+                                    )
+                                    exported.removedPercent?.let { pct ->
+                                        Text(
+                                            " · removed $pct%",
+                                            color = Color(0xFF949BA4),
+                                            fontSize = 11.sp,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     if (!exported.fitsBudget) {
                         Text(
                             "Still over 256 KB — shorten the clip for Discord.",
@@ -466,4 +610,37 @@ fun EditorScreen(initialUri: Uri? = null, initialCutout: Boolean = false) {
 private fun format(ms: Long): String {
     val totalSeconds = ms / 1000.0
     return String.format(Locale.US, "%.1fs", totalSeconds)
+}
+
+@Composable
+private fun CheckerBox(bitmap: ImageBitmap?, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(12.dp))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val tile = size.width / 8f
+            var row = 0
+            var y = 0f
+            while (y < size.height) {
+                var col = 0
+                var x = 0f
+                while (x < size.width) {
+                    drawRect(
+                        if ((row + col) % 2 == 0) Color(0xFF3F4247) else Color(0xFF2B2D31),
+                        Offset(x, y),
+                        GeomSize(tile, tile),
+                    )
+                    x += tile
+                    col++
+                }
+                y += tile
+                row++
+            }
+        }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
 }

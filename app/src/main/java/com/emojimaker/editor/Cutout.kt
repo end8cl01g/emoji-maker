@@ -15,75 +15,124 @@ object Cutout {
         val outlinePx: Int, // 0..12 white border thickness
     )
 
-    /** Median of the four 6x6 corner patches — the usual background colour. */
+    /**
+     * Median of a band around the frame border, ignoring near-black pixels.
+     * Videos are often letterboxed: sampling the very corners would pick the
+     * black bars instead of the real background.
+     */
     fun detectKey(frame: IntArray, size: Int): Int {
-        val patch = 6
-        val samples = ArrayList<Int>(patch * patch * 4)
-        fun add(x0: Int, y0: Int) {
-            for (y in y0 until y0 + patch) {
-                for (x in x0 until x0 + patch) {
-                    samples.add(frame[y * size + x] and 0xFFFFFF)
-                }
+        // Side bands only: top/bottom often contain letterbox bars, and even a
+        // median over a mixed border lands on a meaningless grey.
+        val band = (size / 16).coerceIn(3, 10)
+        val yStart = size / 8
+        val yEnd = size - size / 8
+        val buckets = HashMap<Int, Int>() // quantised colour -> count
+        val sums = HashMap<Int, LongArray>()
+
+        fun sample(x: Int, y: Int) {
+            val c = frame[y * size + x] and 0xFFFFFF
+            val r = (c shr 16) and 0xFF
+            val g = (c shr 8) and 0xFF
+            val b = c and 0xFF
+            val luma = (299 * r + 587 * g + 114 * b) / 1000
+            if (luma < 24) return
+            val q = ((r shr 3) shl 10) or ((g shr 3) shl 5) or (b shr 3)
+            buckets[q] = (buckets[q] ?: 0) + 1
+            val acc = sums.getOrPut(q) { LongArray(3) }
+            acc[0] += r.toLong()
+            acc[1] += g.toLong()
+            acc[2] += b.toLong()
+        }
+
+        for (y in yStart until yEnd) {
+            for (x in 0 until band) {
+                sample(x, y)
+                sample(size - 1 - x, y)
             }
         }
-        add(0, 0)
-        add(size - patch, 0)
-        add(0, size - patch)
-        add(size - patch, size - patch)
-        samples.sort()
-        return samples[samples.size / 2]
+        if (buckets.isEmpty()) return 0
+        val best = buckets.maxByOrNull { it.value }!!
+        val acc = sums[best.key] ?: return best.key
+        val n = best.value.coerceAtLeast(1)
+        return ((acc[0] / n).toInt() shl 16) or ((acc[1] / n).toInt() shl 8) or (acc[2] / n).toInt()
     }
 
-    /**
-     * Returns ARGB pixels: background becomes alpha 0, the sticker gets a white
-     * outline of [Config.outlinePx] pixels. Kept pixels keep their colour.
-     */
     fun apply(frame: IntArray, size: Int, config: Config): IntArray {
         val kr = (config.keyColor shr 16) and 0xFF
         val kg = (config.keyColor shr 8) and 0xFF
-        val kb = config.keyColor and 0xFF
-        val toleranceSq = config.tolerance * config.tolerance * 3
+        val kb = (config.keyColor and 0xFF)
+        val keySq = config.tolerance * config.tolerance * 3
+        val localSq = (config.tolerance / 2).coerceIn(3, 24).let { it * it * 3 }
+        val globalSq = 150 * 150 * 3
 
-        val matches = BooleanArray(size * size)
-        for (i in frame.indices) {
-            val c = frame[i]
+        fun closeToKey(c: Int): Boolean {
             val dr = ((c shr 16) and 0xFF) - kr
             val dg = ((c shr 8) and 0xFF) - kg
             val db = (c and 0xFF) - kb
-            matches[i] = dr * dr + dg * dg + db * db <= toleranceSq
+            return dr * dr + dg * dg + db * db <= keySq
         }
 
-        // Only the background connected to the image border is removed. A
-        // same-coloured patch inside the subject (hair, shirt, eyes) stays
-        // opaque instead of leaving a hole.
+        fun distanceSq(a: Int, b: Int): Int {
+            val dr = ((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)
+            val dg = ((a shr 8) and 0xFF) - ((b shr 8) and 0xFF)
+            val db = (a and 0xFF) - (b and 0xFF)
+            return dr * dr + dg * dg + db * db
+        }
+
+        fun isLetterbox(c: Int): Boolean {
+            val luma = (299 * ((c shr 16) and 0xFF) + 587 * ((c shr 8) and 0xFF) +
+                114 * (c and 0xFF)) / 1000
+            return luma < 20
+        }
+
+        // Region growing from the border: a pixel joins if it matches the key,
+        // is letterbox black, or is very close to an already accepted neighbour.
+        // The neighbour rule lets the mask follow gradients (cream -> peach)
+        // while the character outline stops it.
         val background = BooleanArray(size * size)
         val queue = IntArray(size * size)
         var head = 0
         var tail = 0
 
-        fun push(index: Int) {
-            if (!background[index] && matches[index]) {
+        fun seed(index: Int) {
+            if (background[index]) return
+            val c = frame[index]
+            if (closeToKey(c) || isLetterbox(c)) {
+                background[index] = true
+                queue[tail++] = index
+            }
+        }
+
+        fun grow(index: Int, from: Int) {
+            if (background[index]) return
+            val c = frame[index]
+            val dr = ((c shr 16) and 0xFF) - kr
+            val dg = ((c shr 8) and 0xFF) - kg
+            val db = (c and 0xFF) - kb
+            val fromKey = dr * dr + dg * dg + db * db
+            if (fromKey > globalSq) return
+            if (closeToKey(c) || isLetterbox(c) || distanceSq(c, frame[from]) <= localSq) {
                 background[index] = true
                 queue[tail++] = index
             }
         }
 
         for (x in 0 until size) {
-            push(x)
-            push((size - 1) * size + x)
+            seed(x)
+            seed((size - 1) * size + x)
         }
         for (y in 0 until size) {
-            push(y * size)
-            push(y * size + size - 1)
+            seed(y * size)
+            seed(y * size + size - 1)
         }
         while (head < tail) {
             val index = queue[head++]
             val x = index % size
             val y = index / size
-            if (x > 0) push(index - 1)
-            if (x < size - 1) push(index + 1)
-            if (y > 0) push(index - size)
-            if (y < size - 1) push(index + size)
+            if (x > 0) grow(index - 1, index)
+            if (x < size - 1) grow(index + 1, index)
+            if (y > 0) grow(index - size, index)
+            if (y < size - 1) grow(index + size, index)
         }
 
         val foreground = BooleanArray(size * size) { !background[it] }

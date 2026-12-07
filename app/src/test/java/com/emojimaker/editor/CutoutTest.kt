@@ -68,6 +68,52 @@ class CutoutTest {
     }
 
     @Test
+    fun ignoresLetterboxBarsWhenDetectingTheKey() {
+        val cream = 0xFFF8E7C9.toInt()
+        val frame = IntArray(size * size) { cream }
+        for (y in 0 until 4) {
+            for (x in 0 until size) {
+                frame[y * size + x] = 0xFF000000.toInt()
+                frame[(size - 1 - y) * size + x] = 0xFF000000.toInt()
+            }
+        }
+        for (y in 12 until 20) {
+            for (x in 12 until 20) frame[y * size + x] = red
+        }
+
+        assertEquals(cream and 0xFFFFFF, Cutout.detectKey(frame, size))
+
+        val out = Cutout.apply(frame, size, Cutout.Config(cream and 0xFFFFFF, 12, 0))
+        assertEquals(0, out[0] ushr 24) // black bar removed
+        assertEquals(0, out[16 * size + 2] ushr 24) // cream background removed
+        assertEquals(red, out[16 * size + 16] and 0xFFFFFF)
+    }
+
+    @Test
+    fun followsAGradientBackground() {
+        // vertical cream -> peach gradient with a subject in the middle
+        val frame = IntArray(size * size)
+        for (y in 0 until size) {
+            val t = y.toFloat() / (size - 1)
+            val r = (248 - 10 * t).toInt()
+            val g = (231 - 20 * t).toInt()
+            val b = (201 - 30 * t).toInt()
+            for (x in 0 until size) {
+                frame[y * size + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+        for (y in 12 until 20) {
+            for (x in 12 until 20) frame[y * size + x] = red
+        }
+        val key = Cutout.detectKey(frame, size)
+        val out = Cutout.apply(frame, size, Cutout.Config(key, tolerance = 24, outlinePx = 0))
+
+        assertEquals(0, out[0] ushr 24) // top edge removed
+        assertEquals(0, out[(size - 1) * size + 0] ushr 24) // bottom edge removed
+        assertEquals(red, out[16 * size + 16] and 0xFFFFFF)
+    }
+
+    @Test
     fun keepsEverythingWhenToleranceIsZeroAndColoursDiffer() {
         val out = Cutout.apply(
             frameWithSquare(),
