@@ -137,6 +137,7 @@ tools/debrand_assets.py                             去品牌化（文字／Clyd
 tools/compare_goldens.py                            對比報告
 docs/mockups/                                       原圖（只作參考，勿入 res）
 docs/DESIGN_SPEC.md                                 量度數據
+docs/ARCHITECTURE.md                                架構取捨／pipeline
 docs/HANDOVER.md                                    交接
 docs/RELEASE.md                                     簽名／secrets／release 步驟
 ```

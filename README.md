@@ -61,6 +61,7 @@ python3 tools/debrand_assets.py
 ```
 
 簽名、CI、checklist 詳見 [`docs/RELEASE.md`](docs/RELEASE.md)；
+架構取捨（點解用貼圖、golden 契約、去品牌 pipeline）見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)；
 開發流程／gate／agent 規則見 [`AGENTS.md`](AGENTS.md)。
 
 ## 結構
