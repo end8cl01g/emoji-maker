@@ -48,9 +48,11 @@ Done on `v0.7.0`: Photo Picker → `VideoView` preview → range trim (max 3 s) 
 (12/64 → 10/32 → 8/16) → gallery + share sheet. Measured on a 720×1600 device:
 BBB 3 s clip exported as 30 frames / 128×128 / 32 colours / **238 KB** in ~20 s.
 
-Still open for M1.1: frame sampling is ~0.5 s per frame (full decode per seek) —
-switch to `MediaExtractor` + `MediaCodec` for sequential decoding; the preview is
-letterboxed rather than cropped; no per-frame transparency yet.
+M1.1 (v0.7.1): sequential `MediaExtractor` + `MediaCodec` sampling (1.6 s for a
+3 s clip), RGB555 lookup-table mapping, 3-step size ladder. End-to-end 5.2 s.
+
+Still open: preview is letterboxed rather than cropped; no per-frame
+transparency yet.
 
 ## Spike status (spike/gif-128)
 

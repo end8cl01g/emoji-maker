@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] — 2026-12-07 (M1.1)
+
+### Performance
+- Frame sampling replaced with one `MediaExtractor` + `MediaCodec` pass:
+  3 s clip sampling went from ~18 s to **1.6 s** on the test device.
+- Nearest-colour mapping uses an RGB555 lookup table and palettes are built from
+  every third pixel (3–6× faster, slightly smaller files).
+- Size ladder shortened to 12/64 → 10/32 → 8/16 (worst case two encodes).
+- End-to-end export for the 3 s test clip: **~20 s → 5.2 s**, output 245 KB.
+
+### Fixed
+- The decoder on the test device emits `COLOR_FormatYUV420Planar`; the sampler
+  now accepts planar and flexible YUV instead of silently falling back.
+
 ## [0.7.0] — 2026-12-07 (M1)
 
 ### Added
